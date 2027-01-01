@@ -74,6 +74,20 @@ export interface PerfilUsuario {
   activo: boolean;
 }
 
+export type EstadoSolicitud = 'pendiente' | 'aprobada' | 'rechazada';
+
+/** Solicitud de acceso creada por una cuenta registrada que aún no tiene permisos. */
+export interface SolicitudAcceso {
+  id: string;
+  uid: string;
+  email: string;
+  nombre: string;
+  mensaje: string;
+  estado: EstadoSolicitud;
+  creadaEn: Timestamp | null;
+  actualizadaEn: Timestamp | null;
+}
+
 export type EstadoSesion = 'cargando' | 'sin-sesion' | 'no-autorizado' | 'autorizado';
 
 export type Vista = 'lista' | 'cuadricula';

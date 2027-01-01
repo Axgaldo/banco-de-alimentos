@@ -15,6 +15,7 @@ import {
 } from 'react-router-dom';
 import { useSesion } from '../contextos/SesionContexto';
 import { IconoCerrar } from './Iconos';
+import { SolicitudAcceso } from './SolicitudAcceso';
 
 interface EstadoConFondo {
   fondo?: Location;
@@ -176,7 +177,7 @@ export function Cargando({ texto = 'Cargando…' }: { texto?: string }) {
 
 /** Protege una pantalla: sin sesión manda a /entrar y conserva la ruta de vuelta. */
 export function RutaProtegida({ children }: { children: ReactNode }) {
-  const { estado, perfil, usuario, errorPerfil, salir } = useSesion();
+  const { estado } = useSesion();
   const location = useLocation();
 
   if (estado === 'cargando') return <Cargando texto="Comprobando tu cuenta…" />;
@@ -187,27 +188,24 @@ export function RutaProtegida({ children }: { children: ReactNode }) {
   }
 
   if (estado === 'no-autorizado') {
-    const correo = usuario?.email ?? perfil?.email ?? '';
+    return <SolicitudAcceso />;
+  }
+
+  return <>{children}</>;
+}
+
+function ComprobarDirector({ children }: { children: ReactNode }) {
+  const { esDirector } = useSesion();
+
+  if (!esDirector) {
     return (
       <div className="tarjeta-mensaje">
-        <h1>Cuenta sin autorización</h1>
+        <h1>Solo para el director</h1>
         <p>
-          {correo ? (
-            <>
-              La cuenta <strong>{correo}</strong> ha iniciado sesión, pero no tiene acceso a la
-              gestión.
-            </>
-          ) : (
-            'Tu cuenta ha iniciado sesión, pero no tiene acceso a la gestión.'
-          )}{' '}
-          Pide al director que active tu cuenta.
+          La gestión de cuentas y permisos está reservada al director del banco de alimentos.
         </p>
-        {errorPerfil && <p className="mensaje-error">{errorPerfil}</p>}
         <div className="acciones">
-          <button type="button" className="boton boton-primario" onClick={() => void salir()}>
-            Cerrar sesión
-          </button>
-          <Link to="/" className="boton boton-fantasma">
+          <Link to="/" className="boton boton-primario">
             Volver al inicio
           </Link>
         </div>
@@ -216,4 +214,13 @@ export function RutaProtegida({ children }: { children: ReactNode }) {
   }
 
   return <>{children}</>;
+}
+
+/** Protege una pantalla para que solo pueda verla una cuenta autorizada con rol director. */
+export function RutaSoloDirector({ children }: { children: ReactNode }) {
+  return (
+    <RutaProtegida>
+      <ComprobarDirector>{children}</ComprobarDirector>
+    </RutaProtegida>
+  );
 }

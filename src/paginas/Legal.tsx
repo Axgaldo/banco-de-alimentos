@@ -33,11 +33,12 @@ function Privacidad() {
       <p>Según el uso de la aplicación, podemos tratar las siguientes categorías de datos:</p>
       <ul>
         <li>
-          <strong>Cuentas de gestión:</strong> correo electrónico, nombre, rol y estado de la cuenta
-          en Firebase Authentication y en la colección de usuarios autorizados. Finalidad: controlar
-          el acceso a la gestión y garantizar que solo personas autorizadas crean, editan o borran
-          información. Base jurídica: ejecución de la relación de colaboración y el interés legítimo
-          en la seguridad de la información.
+          <strong>Cuentas de gestión y solicitudes de acceso:</strong> correo electrónico, nombre,
+          rol, estado de la cuenta y, si se solicita acceso, el mensaje que acompañe a la solicitud,
+          en Firebase Authentication y en las colecciones de usuarios y solicitudes. Finalidad:
+          controlar el acceso a la gestión y garantizar que solo personas autorizadas crean, editan
+          o borran información. Base jurídica: ejecución de la relación de colaboración y el interés
+          legítimo en la seguridad de la información.
         </li>
         <li>
           <strong>Datos de voluntarios:</strong> nombre y apellidos, fecha de nacimiento, documento

@@ -1,6 +1,6 @@
 import { HashRouter, Route, Routes, useLocation, type Location } from 'react-router-dom';
 import { Layout } from './componentes/Layout';
-import { EnModal, RutaProtegida } from './componentes/navegacion';
+import { EnModal, RutaProtegida, RutaSoloDirector } from './componentes/navegacion';
 import { firebaseConfigurado } from './firebase/config';
 import { ProveedorDatos } from './contextos/DatosContexto';
 import { ProveedorSesion } from './contextos/SesionContexto';
@@ -13,6 +13,7 @@ import { Entrar } from './paginas/Entrar';
 import { Inicio } from './paginas/Inicio';
 import { Legal } from './paginas/Legal';
 import { NoEncontrado } from './paginas/NoEncontrado';
+import { Usuarios } from './paginas/Usuarios';
 import { VoluntarioFicha } from './paginas/VoluntarioFicha';
 import { VoluntarioFormulario } from './paginas/VoluntarioFormulario';
 import { Voluntarios } from './paginas/Voluntarios';
@@ -141,6 +142,14 @@ function RutasBase({ location }: { location?: Location }) {
             <RutaProtegida>
               <VoluntarioFormulario />
             </RutaProtegida>
+          }
+        />
+        <Route
+          path="/usuarios"
+          element={
+            <RutaSoloDirector>
+              <Usuarios />
+            </RutaSoloDirector>
           }
         />
         <Route path="/entrar" element={<Entrar />} />

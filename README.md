@@ -21,6 +21,13 @@ Repositorio: <https://github.com/Axgaldo/banco-de-alimentos> · Despliegue: GitH
   disponibilidad, calendario de ocupación); apuntar voluntarios a cada actividad con
   semáforo de disponibilidad y aviso si ya tienen otra actividad; y consultar el resumen
   de voluntarios más ocupados por semana, mes o histórico.
+- **Registro y solicitudes de acceso:** cualquier persona puede crear una cuenta
+  (correo+contraseña o Google), pero una cuenta nueva **no tiene acceso a la gestión**:
+  solo ve la opción de enviar una solicitud al director. El director la aprueba o
+  rechaza y decide si es `editor` o `director` desde la pantalla **Cuentas**
+  (`/usuarios`). Los editores gestionan actividades y voluntarios; los directores
+  también gestionan cuentas y permisos. Nadie puede quitarse a sí mismo el rol de
+  director ni desactivarse.
 - **Tema claro/oscuro**, diseño adaptado a móvil y escritorio, y estado en la URL para
   compartir cualquier vista. Las fichas y formularios son rutas que se abren sobre la
   pantalla anterior, de modo que el botón «atrás» siempre las cierra.
@@ -64,13 +71,15 @@ pendiente con las variables que faltan.
 
 1. Crea un proyecto en la [consola de Firebase](https://console.firebase.google.com/)
    (plan Spark gratuito es suficiente; por ejemplo `banco-alimentos-granada`).
-2. Añade una **app web** al proyecto y copia el objeto `firebaseConfig` a tu `.env` y a
-   los secretos de GitHub (ver más abajo). La configuración web de Firebase es pública
-   por diseño: la seguridad real está en las reglas de Firestore.
+2. Añade una **app web** al proyecto y copia el objeto `firebaseConfig` a tu `.env` (y
+   después pega el bloque completo de `.env` en el secreto único `ENV_FILE` de GitHub;
+   ver más abajo). La configuración web de Firebase es pública por diseño: la seguridad
+   real está en las reglas de Firestore.
 3. En **Authentication → Comenzar**, activa los métodos **Correo electrónico/contraseña**
-   y **Google**. Desactiva el registro público de correo (las cuentas se crean a mano).
-   En **Authentication → Settings → Dominios autorizados**, añade `axgaldo.github.io`
-   (junto con `localhost`, que ya viene por defecto).
+   y **Google**. El registro de cuentas puede quedar activado: las cuentas nuevas no
+   tienen permisos hasta que el director las aprueba desde la propia aplicación (ver
+   paso 5). En **Authentication → Settings → Dominios autorizados**, añade
+   `axgaldo.github.io` (junto con `localhost`, que ya viene por defecto).
 4. En **Firestore Database**, crea la base de datos en `eur3` o `europe-west1`, en modo
    producción. Copia el contenido de [`firestore.rules`](./firestore.rules) en
    **Firestore → Reglas → Publicar** (o despliega con Firebase CLI).
@@ -85,27 +94,35 @@ pendiente con las variables que faltan.
    createdAt: (marca de tiempo del servidor)
    ```
    Sin un documento `usuarios/{uid}` con `activo: true`, cualquier cuenta que inicie
-   sesión verá el aviso de «cuenta sin autorización» y no podrá leer voluntarios ni
-   escribir nada. Para dar acceso a otra persona, repite este paso con su cuenta; para
-   quitárselo, pon `activo: false` o borra su documento.
+   sesión verá la pantalla **Solicitar acceso** y no podrá leer voluntarios ni escribir
+   nada. Una vez creado este primer director, el resto de cuentas se gestionan desde la
+   pantalla **Cuentas** (`/usuarios`, visible en la cabecera solo para directores):
+   - Quien se registre en `/entrar?modo=registro` o entre por primera vez con Google
+     puede enviar una solicitud de acceso (nombre y mensaje opcional).
+   - El director ve las solicitudes pendientes en `/usuarios`, elige si la cuenta será
+     `editor` o `director` y aprueba o rechaza. Al aprobarla, esa persona obtiene
+     acceso automáticamente.
+   - En la misma pantalla puede cambiar el rol de otra cuenta o quitarle/reactivarle el
+     acceso. No puede cambiar su propio rol ni quitarse el acceso.
 6. Opcional: en **Authentication → Templates**, revisa que las plantillas de correo
    estén en español (recuperación de contraseña, verificación, etc.).
 
 ## Despliegue en GitHub Pages
 
 1. Sube el contenido de `main` a GitHub (el propietario lo hace con GitHub Desktop).
-2. En **Settings → Secrets and variables → Actions → New repository secret**, crea los
-   seis secretos con los mismos valores de tu `.env`:
-   `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`,
-   `VITE_FIREBASE_STORAGE_BUCKET`, `VITE_FIREBASE_MESSAGING_SENDER_ID` y
-   `VITE_FIREBASE_APP_ID`.
+2. En **Settings → Secrets and variables → Actions → New repository secret**, crea **un
+   único secreto** llamado `ENV_FILE` y pega como valor el **bloque completo de tu
+   archivo `.env`** (con las líneas `VITE_FIREBASE_*=...`, comentarios incluidos). No
+   hace falta crear seis secretos separados; los antiguos secretos individuales ya no
+   se usan y pueden eliminarse.
 3. En **Settings → Pages → Build and deployment → Source**, elige **GitHub Actions**.
-4. El workflow [`.github/workflows/deploy.yml`](./.github/workflows/deploy.yml) se
-   encarga de instalar, probar, construir con los secretos y publicar en cada push a
-   `main` (o al lanzarlo a mano desde la pestaña Actions).
+4. El workflow [`.github/workflows/deploy.yml`](./.github/workflows/deploy.yml) crea el
+   archivo `.env` a partir de ese secreto, comprueba que están las seis variables de
+   Firebase, ejecuta las pruebas, construye y publica en cada push a `main` (o al
+   lanzarlo a mano desde la pestaña Actions).
 5. La aplicación queda en `https://axgaldo.github.io/banco-de-alimentos/`. Si usas un
-   dominio propio u otra ruta, define la variable `VITE_BASE_PATH` (por defecto
-   `/banco-de-alimentos/`).
+   dominio propio u otra ruta, añade `VITE_BASE_PATH=...` dentro de tu `.env` y del
+   secreto `ENV_FILE` (por defecto `/banco-de-alimentos/`).
 
 ## Rutas principales
 
@@ -120,7 +137,9 @@ pendiente con las variables que faltan.
 | `/voluntarios/nuevo` | Crear voluntario (`?asignarA=<actividadId>` lo apunta al guardar) | Autorizado |
 | `/voluntarios/:id` | Ficha con actividades asignadas y calendario de ocupación | Autorizado |
 | `/voluntarios/:id/editar` | Editar voluntario | Autorizado |
+| `/usuarios` | Cuentas y permisos: solicitudes pendientes, roles y acceso | Director |
 | `/entrar` | Inicio de sesión (correo+contraseña o Google) | Público |
+| `/entrar?modo=registro` | Crear cuenta (después permite solicitar acceso) | Público |
 | `/legal/privacidad`, `/legal/aviso` | Textos legales (borrador con marcadores) | Público |
 
 ## Protección de datos y textos legales
@@ -135,7 +154,10 @@ normativa española y europea aplicable (**RGPD, LOPDGDD y LSSI-CE**):
 - La seguridad efectiva reside en `firestore.rules`: solo las cuentas con un documento
   `usuarios/{uid}` activo pueden leer voluntarios y asignaciones o escribir cualquier
   dato. Los invitados únicamente leen `actividades`, que nunca contienen IDs ni datos de
-  voluntarios.
+  voluntarios. Las solicitudes de acceso (`solicitudes/{uid}`) solo pueden crearlas y
+  verlas sus dueñas; únicamente el director puede listarlas y aprobarlas, y también es
+  el único que puede modificar o borrar cuentas ajenas en `usuarios`. El registro
+  abierto no concede permisos por sí solo.
 - Minimiza los datos: el DNI solo debería pedirse si es necesario (seguros,
   certificados), el género es opcional en la práctica y en «observaciones» no deben
   escribirse datos de salud. Si hay personas menores, se requiere autorización de su

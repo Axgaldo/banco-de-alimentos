@@ -168,14 +168,33 @@ Colecciones en español, todo en minúsculas. IDs autogenerados por Firestore.
 |---|---|---|
 | `email` | string | |
 | `nombre` | string | |
-| `rol` | `director` \| `editor` | `director` podrá gestionar cuentas permitidas |
+| `rol` | `director` \| `editor` | `director` gestiona cuentas y permisos; `editor` gestiona actividades y voluntarios |
 | `activo` | boolean | si es `false` no puede leer ni escribir |
-| `createdAt` | timestamp | |
+| `createdAt`, `updatedAt` | timestamp | |
 
-- La cuenta de Auth se crea en la consola de Firebase (Authentication → Usuarios) y su
-  documento en `/usuarios/{uid}`. Sin documento activo, una cuenta autenticada no tiene
-  permisos (y la app muestra «cuenta no autorizada»).
+- Cualquier persona puede registrarse (correo+contraseña o Google), pero sin un documento
+  `usuarios/{uid}` con `activo: true` no tiene permisos: la app muestra la pantalla de
+  solicitud de acceso.
+- El primer director se crea a mano en la consola de Firebase (Authentication → Users y
+  documento `usuarios/{uid}`). A partir de ahí, el director gestiona las demás cuentas
+  desde `/usuarios` (aprobar/rechazar solicitudes, cambiar rol y activar/desactivar).
+- Nadie puede cambiar su propio `rol` ni su `activo` (evita dejar el sistema sin director).
 - Invitados (sin sesión): leen `actividades`. No leen `voluntarios` ni `usuarios`.
+
+### `solicitudes/{uid}` — solicitudes de acceso
+| Campo | Tipo | Notas |
+|---|---|---|
+| `uid` | string | UID de Authentication (mismo que el ID del documento) |
+| `email` | string | Debe coincidir con el correo de la cuenta autenticada |
+| `nombre` | string | Nombre y apellidos declarados (1–120 caracteres) |
+| `mensaje` | string | Opcional (máx. 500 caracteres) |
+| `estado` | `pendiente` \| `aprobada` \| `rechazada` | La cuenta solo puede escribir `pendiente`; el director lo resuelve |
+| `creadaEn`, `actualizadaEn` | timestamp | |
+
+- La cuenta autenticada puede crear/actualizar su propia solicitud (siempre en
+  `pendiente`), verla y borrarla. Solo el director puede listar todas y cambiar su estado.
+- Aprobar una solicitud crea/actualiza en lote el documento `usuarios/{uid}` con el rol
+  elegido y `activo: true`.
 
 ---
 
@@ -192,10 +211,14 @@ Colecciones en español, todo en minúsculas. IDs autogenerados por Firestore.
 | `/voluntarios/nuevo` | Formulario de creación | Autorizado |
 | `/voluntarios/:id` | Ficha con actividades asignadas y disponibilidad | Autorizado |
 | `/voluntarios/:id/editar` | Formulario de edición | Autorizado |
-| `/entrar?volver=<ruta>` | Inicio de sesión (correo+contraseña o Google) | Público |
+| `/usuarios` | Cuentas y permisos: solicitudes pendientes, roles y acceso | Director |
+| `/entrar?volver=<ruta>` | Inicio de sesión (correo+contraseña o Google) o solicitud de acceso si la cuenta no tiene permisos | Público |
+| `/entrar?modo=registro` | Crear cuenta (correo+contraseña) | Público |
 | `/legal/privacidad`, `/legal/aviso` | Textos legales | Público |
 
 - Al intentar una ruta protegida sin sesión se redirige a `/entrar?volver=...`.
+- Si una cuenta ha iniciado sesión pero no tiene autorización (o está desactivada), tanto
+  `/entrar` como cualquier ruta protegida muestran la pantalla «Solicitar acceso».
 - «Cancelar» y el botón atrás del navegador cierran el formulario/ficha. Si no hay
   historial previo (enlace directo), se navega a la ruta padre con `replace`.
 - Tras guardar un formulario se va a la ficha correspondiente (sin dejar el formulario en
@@ -206,9 +229,10 @@ Colecciones en español, todo en minúsculas. IDs autogenerados por Firestore.
 ## 6. Especificación funcional y de experiencia
 
 ### 6.1 Inicio (`/`)
-- Cabecera fija: marca → inicio; enlaces **Inicio · Actividades · Voluntarios** (este
-  último solo con sesión); selector de tema claro/oscuro; «Entrar» o menú de cuenta
-  (nombre, «Cerrar sesión»).
+- Cabecera fija: marca → inicio; enlaces **Inicio · Actividades · Voluntarios** (solo
+  con sesión autorizada) y **Cuentas** (solo director); selector de tema claro/oscuro;
+  «Entrar», o para una cuenta sin permisos «Solicitar acceso» + «Salir», o menú de cuenta
+  (nombre, «Salir»).
 - **Hero**: próxima actividad con cuenta atrás («Hoy», «Mañana», «En 12 días»).
 - **Próximas actividades** y **Últimas actividades** (estilo cartelera de conciertos):
   tarjetas pulsables, ordenadas por fecha, en cuadrícula/scroll horizontal.
@@ -316,6 +340,26 @@ No hay que copiarlo literalmente, pero la app debe sentirse de la misma familia.
   (`tema`), respetando `prefers-color-scheme` si no hay preferencia guardada.
 - Variables CSS para colores, radios y espaciados; sin parpadeo al cargar.
 
+### 6.9 Cuentas, solicitudes y permisos (acordado en sesión 3)
+- El registro público de Firebase Authentication se mantiene activado (correo+contraseña
+  y Google). Registrar una cuenta **no da ningún permiso**: sin `usuarios/{uid}` activo,
+  la persona solo ve el catálogo público y la pantalla «Solicitar acceso».
+- `/entrar?modo=registro` permite crear cuenta con nombre, correo y contraseña; al crearla
+  (o al entrar con Google sin perfil) se muestra la pantalla de solicitud.
+- La pantalla «Solicitar acceso» (`SolicitudAcceso`, usada en `/entrar` y en
+  `RutaProtegida`) permite enviar nombre y mensaje opcional, y queda a la espera en
+  tiempo real. Si el director aprueba, la cuenta pasa a autorizada sin recargar. Si se
+  rechaza o se desactiva, se puede volver a solicitar.
+- `/usuarios` (solo director, `RutaSoloDirector` + reglas) muestra:
+  - **Solicitudes pendientes**: nombre, correo, mensaje y fecha; selector de rol
+    (`editor`/`director`); botones «Aprobar acceso» (crea/actualiza en lote
+    `usuarios/{uid}` y marca la solicitud como `aprobada`) y «Rechazar».
+  - **Cuentas con acceso**: rol y estado; permite cambiar el rol de otra cuenta entre
+    `editor` y `director` y activar/desactivar su acceso. La propia cuenta no tiene
+    controles (no puede autodegradarse ni desactivarse).
+- Roles: `editor` gestiona actividades, voluntarios y asignaciones; `director` además
+  gestiona cuentas y solicitudes. Las reglas de Firestore son la barrera real.
+
 ---
 
 ## 7. Seguridad: reglas de Firestore
@@ -333,6 +377,14 @@ service cloud.firestore {
       return request.auth != null
         && exists(ruta)
         && get(ruta).data.activo == true;
+    }
+
+    function esDirector() {
+      let ruta = /databases/$(database)/documents/usuarios/$(request.auth.uid);
+      return request.auth != null
+        && exists(ruta)
+        && get(ruta).data.activo == true
+        && get(ruta).data.rol == 'director';
     }
 
     match /actividades/{id} {
@@ -412,12 +464,65 @@ service cloud.firestore {
         && request.resource.data.actividadId + '_' + request.resource.data.voluntarioId == id;
     }
 
+    match /solicitudes/{uid} {
+      allow get: if request.auth != null && (request.auth.uid == uid || esDirector());
+      allow list: if esDirector();
+
+      allow create: if request.auth != null
+        && request.auth.uid == uid
+        && request.resource.data.uid == uid
+        && request.resource.data.email is string
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.nombre is string
+        && request.resource.data.nombre.size() > 0
+        && request.resource.data.nombre.size() <= 120
+        && request.resource.data.mensaje is string
+        && request.resource.data.mensaje.size() <= 500
+        && request.resource.data.estado == 'pendiente';
+
+      allow update: if (
+        request.auth != null
+        && request.auth.uid == uid
+        && request.resource.data.uid == uid
+        && request.resource.data.email is string
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.nombre is string
+        && request.resource.data.nombre.size() > 0
+        && request.resource.data.nombre.size() <= 120
+        && request.resource.data.mensaje is string
+        && request.resource.data.mensaje.size() <= 500
+        && request.resource.data.estado == 'pendiente'
+      ) || (
+        esDirector()
+        && request.resource.data.estado in ['pendiente', 'aprobada', 'rechazada']
+      );
+
+      allow delete: if request.auth != null && (request.auth.uid == uid || esDirector());
+    }
+
     match /usuarios/{uid} {
-      allow read: if request.auth != null && (request.auth.uid == uid || autorizado());
-      allow create, delete: if autorizado() && uid != request.auth.uid;
-      allow update: if autorizado() && (uid != request.auth.uid
-        || (request.resource.data.rol == resource.data.rol
-            && request.resource.data.activo == resource.data.activo));
+      allow get: if request.auth != null && (request.auth.uid == uid || esDirector());
+      allow list: if esDirector();
+
+      allow create: if esDirector()
+        && uid != request.auth.uid
+        && request.resource.data.email is string
+        && request.resource.data.email.size() > 0
+        && request.resource.data.email.size() <= 120
+        && request.resource.data.nombre is string
+        && request.resource.data.nombre.size() > 0
+        && request.resource.data.nombre.size() <= 200
+        && request.resource.data.rol is string
+        && request.resource.data.rol in ['director', 'editor']
+        && request.resource.data.activo is bool;
+
+      allow update: if esDirector()
+        && uid != request.auth.uid
+        && request.resource.data.rol is string
+        && request.resource.data.rol in ['director', 'editor']
+        && request.resource.data.activo is bool;
+
+      allow delete: if esDirector() && uid != request.auth.uid;
     }
 
     match /{document=**} {
@@ -458,7 +563,9 @@ interno. Medidas recomendadas y a confirmar con la entidad:
 - **Seguridad**: reglas de Firestore, cuentas nominales (sin cuentas compartidas),
   contraseñas robustas, revisar periódicamente `/usuarios`, activar MFA cuando se pueda,
   no usar analítica ni cookies de terceros (así no hace falta banner si solo hay
-  almacenamiento técnico: sesión y tema).
+  almacenamiento técnico: sesión y tema). Las solicitudes de acceso guardan nombre,
+  correo y mensaje opcional: úsalas solo para gestionar permisos y elimínalas cuando
+  dejen de ser necesarias.
 - **Conservación y derechos**: política de conservación mientras dure la relación y plazos
   legales; atención de derechos (acceso, rectificación, supresión…); mención a la AEPD.
 - **Registro de actividades de tratamiento** (art. 30 RGPD) y **contrato/DPA** con Google.
@@ -474,14 +581,17 @@ interno. Medidas recomendadas y a confirmar con la entidad:
 1. Crear proyecto en <https://console.firebase.google.com> (p. ej. `banco-alimentos-granada`).
 2. Agregar app web; copiar el objeto `firebaseConfig`.
 3. Authentication → Comenzar → activar **Correo electrónico/contraseña** y **Google**
-   (con correo de asistencia); desactivar el registro público (la creación de cuentas es
-   manual por el director); plantillas de correo en español.
+   (con correo de asistencia); plantillas de correo en español. El registro público puede
+   quedar activado: las cuentas nuevas no tienen permisos hasta que el director las
+   aprueba desde `/usuarios`.
 4. Authentication → Settings → Dominios autorizados: añadir `axgaldo.github.io` (y
    `localhost` ya viene).
 5. Firestore Database → crear en `eur3` (o `europe-west1`) → modo producción → pegar
-   reglas de la sección 7.
-6. Crear el primer usuario en Authentication → Users → Add user; copiar su UID y crear
-   `usuarios/{uid}` = `{ email, nombre, rol: 'director', activo: true, createdAt }`.
+   reglas de la sección 7 (contenido exacto en `firestore.rules`).
+6. Crear el primer usuario/director en Authentication (correo+contraseña o Google);
+   copiar su UID y crear en Firestore `usuarios/{uid}` =
+   `{ email, nombre, rol: 'director', activo: true, createdAt }`. A partir de ahí ya
+   puede iniciar sesión y gestionar solicitudes, roles y accesos desde `/usuarios`.
 
 ### Variables de entorno (`.env.example`; valores reales en `.env` local y GitHub Secrets)
 ```
@@ -495,11 +605,14 @@ VITE_FIREBASE_APP_ID=
 `VITE_BASE_PATH` opcional (por defecto `/banco-de-alimentos/`).
 
 ### GitHub
-- Secrets del repositorio (Settings → Secrets and variables → Actions): los seis
-  `VITE_FIREBASE_*` anteriores.
+- **Un único secret** del repositorio (Settings → Secrets and variables → Actions →
+  New repository secret): nombre `ENV_FILE`, valor = pegado literal del bloque completo
+  del archivo `.env` (con las seis `VITE_FIREBASE_*`, comentarios incluidos y, si aplica,
+  `VITE_BASE_PATH`). Los antiguos secretos individuales ya no se usan.
 - Settings → Pages → Source: **GitHub Actions**.
-- El workflow `.github/workflows/deploy.yml` construye con los secrets y publica en cada
-  push a `main`. Se activa solo tras el primer push del propietario.
+- El workflow `.github/workflows/deploy.yml` escribe ese secreto en `.env`, comprueba que
+  están las seis variables, pasa las pruebas, construye y publica en cada push a `main`.
+  Se activa tras el primer push del propietario.
 
 ---
 
@@ -507,13 +620,17 @@ VITE_FIREBASE_APP_ID=
 
 > Estado: el código de la v0.0.1 está implementado y pasa `npm test` (30 pruebas) y
 > `npm run build`. La verificación con un proyecto real de Firebase y el despliegue en
-> GitHub Pages queda pendiente de que el propietario configure los secretos y haga el
-> primer push (sección 9 y README).
+> GitHub Pages queda pendiente de que el propietario configure el secreto `ENV_FILE` y
+> haga el primer push (sección 9 y README).
 
 - [ ] Un invitado ve Inicio y Actividades con calendario, filtros y fichas, sin ningún
       dato de voluntarios ni de cuentas.
 - [ ] Solo cuentas `/usuarios` activas pueden crear/editar/borrar actividades y
       voluntarios; las reglas lo garantizan aunque se llame a Firestore directamente.
+- [ ] Una cuenta recién registrada no accede a nada: solo puede enviar una solicitud de
+      acceso. El director la aprueba o rechaza y puede cambiar roles o retirar accesos
+      desde `/usuarios`; las reglas impiden que un editor o una cuenta sin permisos lo
+      haga y que un director se quite a sí mismo el rol o el acceso.
 - [ ] Los formularios y fichas se cierran con el botón atrás; las URLs son compartibles
       y reproducen la misma vista (filtros, orden, año/mes).
 - [ ] Selección de voluntarios por actividad con colores libre/ocupado/asignado y
@@ -523,7 +640,8 @@ VITE_FIREBASE_APP_ID=
       (semana/mes/total) con sesión.
 - [ ] Tema claro/oscuro; listas en lista/cuadrícula; orden y agrupación.
 - [ ] `v.0.0.1` visible y enlazado al repositorio; README con badges/tags; despliegue
-      automático en GitHub Pages funcionando.
+      automático en GitHub Pages funcionando con un único secreto `ENV_FILE` que contiene
+      el bloque `.env`.
 
 ---
 
@@ -544,6 +662,7 @@ Leyenda: `[ ]` pendiente · `[~]` en curso · `[x]` hecho
 - [x] `src/firebase/config.ts` leyendo variables `VITE_FIREBASE_*`
 - [x] Contexto de sesión (login, logout, perfil `/usuarios`, cuenta no autorizada)
 - [x] Pantalla `/entrar` y protección de rutas con `volver`
+- [x] Registro de cuenta (`/entrar?modo=registro`) y solicitud de acceso para cuentas sin permisos
 - [x] Contexto de datos en tiempo real (actividades públicas; voluntarios solo con sesión)
 
 ### Fase 2 — Actividades
@@ -562,7 +681,8 @@ Leyenda: `[ ]` pendiente · `[~]` en curso · `[x]` hecho
 
 ### Fase 4 — Resumen y cuenta
 - [x] Estadísticas de inicio (semana/mes/total)
-- [x] Gestión de cuentas permitidas (solo consola de Firebase, documentado en README)
+- [x] Solicitudes de acceso desde la propia app (`solicitudes/{uid}`)
+- [x] Gestión de cuentas y permisos desde `/usuarios` (solo director): aprobar/rechazar solicitudes, editor/director y activar/desactivar; primer director en consola
 
 ### Fase 5 — Legal y publicación
 - [x] Páginas de privacidad y aviso legal (texto base revisable con marcadores)
@@ -616,6 +736,26 @@ Leyenda: `[ ]` pendiente · `[~]` en curso · `[x]` hecho
     español con marcadores `[...]` y un aviso visible de que deben revisarse. No son
     asesoramiento jurídico vinculante.
 
+### Decisiones de la sesión 3 (2027-01-01)
+
+15. **Registro abierto y solicitudes**: Firebase mantiene activado el registro público
+    (correo+contraseña y Google). Una cuenta nueva no tiene permisos: solo puede enviar
+    una solicitud de acceso (nombre y mensaje opcional) en `solicitudes/{uid}`. El
+    registro no concede acceso por sí mismo; las reglas son la barrera real. La decisión
+    4 de la sesión 2 (gestión solo por consola) queda sustituida por la 16.
+16. **Gestión de cuentas en la app**: el rol `director` dispone de `/usuarios` para
+    aprobar (con rol `editor` o `director`) o rechazar solicitudes y para cambiar rol o
+    activar/desactivar otras cuentas. El primer director se sigue creando a mano en la
+    consola; nadie puede cambiar su propio rol/activo. Los `editor` no ven `/usuarios`.
+17. **Reglas de cuentas y solicitudes**: `esDirector()` exige `activo == true` y
+    `rol == 'director'`. `usuarios` solo lo lista/modifica el director (salvo la lectura
+    del propio perfil y la escritura del propio solicitante en `solicitudes`, siempre en
+    estado `pendiente`). El correo de la solicitud debe coincidir con el token de Auth.
+18. **Despliegue con un solo secreto**: en GitHub Actions se configura únicamente el
+    secreto `ENV_FILE` con el bloque completo del `.env` pegado; el workflow lo escribe
+    como `.env`, valida las seis variables `VITE_FIREBASE_*` y construye. `vite.config.ts`
+    lee `VITE_BASE_PATH` con `loadEnv`.
+
 Preguntas abiertas: datos reales de la entidad titular para los textos legales (razón
 social, NIF, domicilio, contacto, plazos de conservación, partido judicial), política de
 conservación y revisión jurídica final. La configuración real de Firebase/GitHub y el
@@ -664,3 +804,30 @@ primer despliegue quedan pendientes del propietario (sección 9 y README).
   secretos de GitHub (sección 9), revisar/completar los textos legales con los datos de
   la entidad, primer push del propietario, comprobar el despliegue en GitHub Pages y
   crear la etiqueta local `v.0.0.1` al publicar. No se ha hecho `git push`.
+
+### Sesión 3 — 2027-01-01
+- Ajustes pedidos por el propietario tras dejar el registro de Firebase activado:
+  - **Solicitudes de acceso**: nueva colección `solicitudes/{uid}` y componente
+    `SolicitudAcceso` para cuentas autenticadas sin permisos (o desactivadas). Permite
+    enviar nombre y mensaje, ver el estado pendiente en tiempo real y volver a solicitar
+    si fue rechazada o desactivada. También se muestra en `/entrar` y en rutas
+    protegidas.
+  - **Registro desde la app**: `/entrar?modo=registro` crea cuenta con nombre, correo y
+    contraseña (`createUserWithEmailAndPassword` + `displayName`); Google sigue
+    funcionando y también pasa por la solicitud si no hay perfil activo.
+  - **Gestión de cuentas para el director**: nueva pantalla `/usuarios` (enlace
+    «Cuentas» en la cabecera solo para directores; `RutaSoloDirector`): lista solicitudes
+    pendientes con selector de rol y acciones aprobar/rechazar; lista cuentas con rol y
+    estado y permite cambiar rol o activar/desactivar el acceso de otras cuentas. La
+    propia cuenta no tiene controles.
+  - **Cabecera**: para cuentas sin permisos muestra «Solicitar acceso» + «Salir».
+  - **Reglas**: nueva función `esDirector()`; `solicitudes` con permisos por dueño y
+    lectura/listado/actualización de estado solo para director; `usuarios` solo
+    listable/modificable por director y sin cambios sobre uno mismo. `firestore.rules` y
+    la sección 7 de `AGENTS.md` actualizadas.
+  - **Despliegue**: workflow con un único secreto `ENV_FILE` (bloque `.env` pegado),
+    validación de las seis variables y `vite.config.ts` usando `loadEnv` para
+    `VITE_BASE_PATH`. README y `ConfiguracionPendiente` actualizados.
+  - Privacidad: se menciona la solicitud de acceso (nombre, correo y mensaje) y las
+    medidas de conservación.
+- Verificado: `npm test` (30 pruebas) y `npm run build` pasan sin errores.

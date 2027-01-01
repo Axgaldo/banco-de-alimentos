@@ -1,13 +1,16 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Navigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import {
   GoogleAuthProvider,
+  createUserWithEmailAndPassword,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signInWithPopup,
+  updateProfile,
 } from 'firebase/auth';
 import { Cargando } from '../componentes/navegacion';
 import { IconoCandado, IconoSobre } from '../componentes/Iconos';
+import { SolicitudAcceso } from '../componentes/SolicitudAcceso';
 import { useSesion } from '../contextos/SesionContexto';
 import { obtenerAuth } from '../firebase/config';
 import { esCancelacionUsuario, mensajeErrorAuth } from '../firebase/errores';
@@ -20,25 +23,47 @@ function rutaVueltaSegura(valor: string | null): string {
 }
 
 export function Entrar() {
-  const { estado, usuario, errorPerfil, salir } = useSesion();
+  const { estado } = useSesion();
   const [parametros] = useSearchParams();
   const volver = rutaVueltaSegura(parametros.get('volver'));
+  const modoRegistro = parametros.get('modo') === 'registro';
 
+  const [nombre, setNombre] = useState('');
   const [email, setEmail] = useState('');
   const [contrasena, setContrasena] = useState('');
-  const [trabajando, setTrabajando] = useState<'correo' | 'google' | 'recuperar' | null>(null);
+  const [trabajando, setTrabajando] = useState<
+    'correo' | 'registro' | 'google' | 'recuperar' | null
+  >(null);
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
 
   useEffect(() => {
-    document.title = 'Entrar · Banco de Alimentos';
-  }, []);
+    document.title = modoRegistro
+      ? 'Crear cuenta · Banco de Alimentos'
+      : 'Entrar · Banco de Alimentos';
+  }, [modoRegistro]);
 
   if (estado === 'cargando') return <Cargando texto="Comprobando tu cuenta…" />;
 
   if (estado === 'autorizado') {
     return <Navigate to={volver} replace />;
   }
+
+  if (estado === 'no-autorizado') {
+    return (
+      <div className="pagina pagina-entrar">
+        <SolicitudAcceso />
+      </div>
+    );
+  }
+
+  const enlaceModo = (registro: boolean) => {
+    const siguientes = new URLSearchParams();
+    if (parametros.has('volver')) siguientes.set('volver', volver);
+    if (registro) siguientes.set('modo', 'registro');
+    const consulta = siguientes.toString();
+    return consulta ? `/entrar?${consulta}` : '/entrar';
+  };
 
   const iniciarConCorreo = async (evento: FormEvent) => {
     evento.preventDefault();
@@ -59,6 +84,43 @@ export function Entrar() {
     }
   };
 
+  const crearCuenta = async (evento: FormEvent) => {
+    evento.preventDefault();
+    if (trabajando) return;
+    setError(null);
+    setAviso(null);
+    const nombreLimpio = nombre.trim();
+    if (!nombreLimpio) {
+      setError('Escribe tu nombre y apellidos.');
+      return;
+    }
+    if (nombreLimpio.length > 120) {
+      setError('El nombre no puede superar los 120 caracteres.');
+      return;
+    }
+    if (!email.trim()) {
+      setError('Escribe tu correo electrónico.');
+      return;
+    }
+    if (contrasena.length < 6) {
+      setError('La contraseña debe tener al menos 6 caracteres.');
+      return;
+    }
+    setTrabajando('registro');
+    try {
+      const credencial = await createUserWithEmailAndPassword(
+        obtenerAuth(),
+        email.trim(),
+        contrasena,
+      );
+      await updateProfile(credencial.user, { displayName: nombreLimpio });
+    } catch (fallo) {
+      setError(mensajeErrorAuth(fallo) || 'No se pudo crear la cuenta.');
+    } finally {
+      setTrabajando(null);
+    }
+  };
+
   const iniciarConGoogle = async () => {
     if (trabajando) return;
     setError(null);
@@ -70,7 +132,7 @@ export function Entrar() {
       await signInWithPopup(obtenerAuth(), proveedor);
     } catch (fallo) {
       if (!esCancelacionUsuario(fallo)) {
-        setError(mensajeErrorAuth(fallo) || 'No se pudo iniciar sesión con Google.');
+        setError(mensajeErrorAuth(fallo) || 'No se pudo continuar con Google.');
       }
     } finally {
       setTrabajando(null);
@@ -96,8 +158,6 @@ export function Entrar() {
     }
   };
 
-  const correoNoAutorizado = usuario && estado === 'no-autorizado';
-
   return (
     <div className="pagina pagina-entrar">
       <section className="tarjeta-entrar" aria-labelledby="titulo-entrar">
@@ -105,35 +165,13 @@ export function Entrar() {
           <span className="icono-circulo" aria-hidden="true">
             <IconoCandado tamano={22} />
           </span>
-          <h1 id="titulo-entrar">Entrar</h1>
+          <h1 id="titulo-entrar">{modoRegistro ? 'Crear cuenta' : 'Entrar'}</h1>
           <p className="subtitulo">
-            Acceso reservado a personas autorizadas del banco de alimentos. Los invitados pueden
-            consultar las actividades sin iniciar sesión.
+            {modoRegistro
+              ? 'Crea tu cuenta para solicitar acceso a la gestión. No tendrás permisos hasta que el director apruebe tu solicitud.'
+              : 'Acceso reservado a personas autorizadas del banco de alimentos. Los invitados pueden consultar las actividades sin iniciar sesión.'}
           </p>
         </div>
-
-        {correoNoAutorizado && (
-          <div className="aviso-bloqueado" role="alert">
-            <IconoCandado tamano={18} />
-            <div>
-              <p>
-                La cuenta <strong>{usuario.email ?? 'actual'}</strong> ha iniciado sesión, pero no
-                tiene permisos de gestión.
-                {errorPerfil ? ` ${errorPerfil}` : ''}
-              </p>
-              <p>
-                Pide al director que active tu cuenta o pulsa «Cerrar sesión» para entrar con otra.
-              </p>
-              <button
-                type="button"
-                className="boton boton-fantasma boton-pequeno"
-                onClick={() => void salir()}
-              >
-                Cerrar sesión
-              </button>
-            </div>
-          </div>
-        )}
 
         {error && (
           <p className="aviso-error" role="alert">
@@ -147,7 +185,25 @@ export function Entrar() {
           </p>
         )}
 
-        <form className="formulario-entrar" onSubmit={(evento) => void iniciarConCorreo(evento)} noValidate>
+        <form
+          className="formulario-entrar"
+          onSubmit={(evento) => void (modoRegistro ? crearCuenta(evento) : iniciarConCorreo(evento))}
+          noValidate
+        >
+          {modoRegistro && (
+            <div className="campo">
+              <label htmlFor="entrar-nombre">Nombre y apellidos</label>
+              <input
+                id="entrar-nombre"
+                type="text"
+                autoComplete="name"
+                value={nombre}
+                onChange={(evento) => setNombre(evento.target.value)}
+                maxLength={120}
+                disabled={trabajando !== null}
+              />
+            </div>
+          )}
           <div className="campo">
             <label htmlFor="entrar-email">Correo electrónico</label>
             <input
@@ -166,18 +222,25 @@ export function Entrar() {
             <input
               id="entrar-contrasena"
               type="password"
-              autoComplete="current-password"
+              autoComplete={modoRegistro ? 'new-password' : 'current-password'}
               value={contrasena}
               onChange={(evento) => setContrasena(evento.target.value)}
               disabled={trabajando !== null}
             />
+            {modoRegistro && <p className="ayuda">Mínimo 6 caracteres.</p>}
           </div>
           <button
             type="submit"
             className="boton boton-primario boton-bloque"
             disabled={trabajando !== null}
           >
-            {trabajando === 'correo' ? 'Entrando…' : 'Entrar con correo'}
+            {modoRegistro
+              ? trabajando === 'registro'
+                ? 'Creando cuenta…'
+                : 'Crear cuenta y solicitar acceso'
+              : trabajando === 'correo'
+                ? 'Entrando…'
+                : 'Entrar con correo'}
           </button>
         </form>
 
@@ -209,22 +272,32 @@ export function Entrar() {
               d="M12 4.8c1.8 0 3.4.6 4.7 1.8l3.5-3.5A11.8 11.8 0 0 0 12 0 12 12 0 0 0 1.1 6.8l4 3.1c1-2.9 3.7-5.1 6.9-5.1z"
             />
           </svg>
-          {trabajando === 'google' ? 'Conectando con Google…' : 'Entrar con Google'}
+          {trabajando === 'google'
+            ? 'Conectando con Google…'
+            : modoRegistro
+              ? 'Continuar con Google'
+              : 'Entrar con Google'}
         </button>
 
         <div className="entrar-pie">
-          <button
-            type="button"
-            className="enlace-boton"
-            onClick={() => void recuperarContrasena()}
-            disabled={trabajando !== null}
-          >
-            ¿Has olvidado la contraseña?
-          </button>
+          {!modoRegistro && (
+            <button
+              type="button"
+              className="enlace-boton"
+              onClick={() => void recuperarContrasena()}
+              disabled={trabajando !== null}
+            >
+              ¿Has olvidado la contraseña?
+            </button>
+          )}
           <p className="ayuda">
-            Las cuentas se crean y autorizan desde la consola de Firebase. Si necesitas acceso,
-            pídeselo al director del banco de alimentos.
+            {modoRegistro
+              ? 'Al crear la cuenta podrás enviar una solicitud de acceso al director. Hasta que la apruebe no verás datos de voluntarios ni podrás editar actividades.'
+              : 'Las cuentas nuevas no tienen acceso hasta que el director aprueba su solicitud.'}
           </p>
+          <Link to={enlaceModo(!modoRegistro)} className="enlace-boton">
+            {modoRegistro ? '¿Ya tienes cuenta? Iniciar sesión' : '¿No tienes cuenta? Crear cuenta'}
+          </Link>
         </div>
       </section>
     </div>

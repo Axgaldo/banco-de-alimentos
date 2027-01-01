@@ -2228,6 +2228,126 @@ a.hero:hover {
   line-height: 1.45;
 }
 
+/* ============================================================ Solicitudes y cuentas */
+
+.solicitud-acceso {
+  width: min(100%, 580px);
+}
+
+.solicitud-resumen {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.75rem 0.85rem;
+  background: var(--fondo);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-pequeno);
+  font-size: 0.9rem;
+}
+
+.solicitud-resumen p {
+  margin: 0;
+}
+
+.solicitud-mensaje {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.cuenta-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.cuenta-tarjeta:hover {
+  border-color: var(--borde);
+  box-shadow: none;
+}
+
+.cuenta-tarjeta.cuenta-inactiva {
+  opacity: 0.78;
+}
+
+.cuenta-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.5rem;
+}
+
+.cuenta-nombre {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.cuenta-email {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--texto-suave);
+  overflow-wrap: anywhere;
+}
+
+.cuenta-mensaje {
+  margin: 0.15rem 0 0;
+  padding: 0.55rem 0.65rem;
+  background: var(--fondo);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-pequeno);
+  font-size: 0.88rem;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.cuenta-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.5rem 0.65rem;
+  margin-top: 0.35rem;
+}
+
+.cuenta-rol {
+  min-width: 9.5rem;
+}
+
+.cuenta-rol select {
+  min-width: 0;
+}
+
+.insignia-rol {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 0.13rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid var(--borde);
+  background: var(--acento-suave);
+  color: var(--primario);
+  font-size: 0.74rem;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.insignia-rol.director {
+  background: var(--primario);
+  border-color: var(--primario);
+  color: var(--primario-texto);
+}
+
+.seccion-cuentas {
+  margin-bottom: 1.75rem;
+}
+
+.seccion-cuentas .seccion-encabezado {
+  margin-bottom: 0.65rem;
+}
+
 /* ============================================================ Adaptación móvil / escritorio */
 
 @media (min-width: 900px) {
@@ -2368,6 +2488,18 @@ a.hero:hover {
 
   .fila-voluntario .fila-ciudad {
     display: none;
+  }
+
+  .cuenta-acciones {
+    align-items: stretch;
+  }
+
+  .cuenta-rol {
+    flex: 1 1 100%;
+  }
+
+  .cuenta-acciones .boton {
+    flex: 1 1 auto;
   }
 
   .fila-actividad {

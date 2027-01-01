@@ -17,7 +17,12 @@ export function mensajeErrorAuth(error: unknown): string {
     case 'auth/user-not-found':
       return 'Correo o contraseña incorrectos.';
     case 'auth/invalid-email':
+    case 'auth/missing-email':
       return 'El correo electrónico no tiene un formato válido.';
+    case 'auth/email-already-in-use':
+      return 'Ya existe una cuenta con ese correo. Inicia sesión o recupera la contraseña.';
+    case 'auth/weak-password':
+      return 'La contraseña debe tener al menos 6 caracteres.';
     case 'auth/user-disabled':
       return 'Esta cuenta está desactivada.';
     case 'auth/too-many-requests':

@@ -7,7 +7,7 @@ import { IconoLuna, IconoSalir, IconoSol } from './Iconos';
 
 export function Layout() {
   const { tema, alternarTema } = useTema();
-  const { autorizado, perfil, salir } = useSesion();
+  const { autorizado, esDirector, estado, perfil, salir } = useSesion();
   const { pathname } = useLocation();
   const navigate = useNavigate();
 
@@ -52,6 +52,14 @@ export function Layout() {
                 Voluntarios
               </NavLink>
             )}
+            {esDirector && (
+              <NavLink
+                to="/usuarios"
+                className={({ isActive }) => (isActive ? 'nav-enlace activo' : 'nav-enlace')}
+              >
+                Cuentas
+              </NavLink>
+            )}
           </nav>
 
           <div className="cabecera-acciones">
@@ -69,6 +77,23 @@ export function Layout() {
                 <span className="usuario-nombre" title={perfil?.email}>
                   {perfil?.nombre}
                 </span>
+                <button
+                  type="button"
+                  className="boton-fantasma-cabecera"
+                  onClick={() => void cerrarSesion()}
+                >
+                  <IconoSalir tamano={16} />
+                  <span>Salir</span>
+                </button>
+              </>
+            ) : estado === 'no-autorizado' ? (
+              <>
+                <Link
+                  to="/entrar"
+                  className="boton boton-primario boton-pequeno boton-cabecera"
+                >
+                  Solicitar acceso
+                </Link>
                 <button
                   type="button"
                   className="boton-fantasma-cabecera"

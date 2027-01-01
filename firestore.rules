@@ -10,6 +10,15 @@ service cloud.firestore {
         && get(ruta).data.activo == true;
     }
 
+    // Director: cuenta autorizada con rol director.
+    function esDirector() {
+      let ruta = /databases/$(database)/documents/usuarios/$(request.auth.uid);
+      return request.auth != null
+        && exists(ruta)
+        && get(ruta).data.activo == true
+        && get(ruta).data.rol == 'director';
+    }
+
     // Actividades: lectura pública; escritura solo cuentas autorizadas.
     match /actividades/{id} {
       allow read: if true;
@@ -93,19 +102,69 @@ service cloud.firestore {
         && request.resource.data.actividadId + '_' + request.resource.data.voluntarioId == id;
     }
 
-    // Cuentas permitidas: cada usuario lee su propio perfil; el resto solo autorizados.
-    // Nadie puede modificarse a sí mismo el rol ni el estado activo.
+    // Solicitudes de acceso: cada cuenta registrada puede crear/actualizar la suya
+    // (siempre en estado pendiente) y verla. Solo el director las lista y resuelve.
+    match /solicitudes/{uid} {
+      allow get: if request.auth != null && (request.auth.uid == uid || esDirector());
+      allow list: if esDirector();
+
+      allow create: if request.auth != null
+        && request.auth.uid == uid
+        && request.resource.data.uid == uid
+        && request.resource.data.email is string
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.nombre is string
+        && request.resource.data.nombre.size() > 0
+        && request.resource.data.nombre.size() <= 120
+        && request.resource.data.mensaje is string
+        && request.resource.data.mensaje.size() <= 500
+        && request.resource.data.estado == 'pendiente';
+
+      allow update: if (
+        request.auth != null
+        && request.auth.uid == uid
+        && request.resource.data.uid == uid
+        && request.resource.data.email is string
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.nombre is string
+        && request.resource.data.nombre.size() > 0
+        && request.resource.data.nombre.size() <= 120
+        && request.resource.data.mensaje is string
+        && request.resource.data.mensaje.size() <= 500
+        && request.resource.data.estado == 'pendiente'
+      ) || (
+        esDirector()
+        && request.resource.data.estado in ['pendiente', 'aprobada', 'rechazada']
+      );
+
+      allow delete: if request.auth != null && (request.auth.uid == uid || esDirector());
+    }
+
+    // Cuentas permitidas: cada usuario lee su propio perfil; el director lista y
+    // gestiona el resto. Nadie puede cambiar su propio rol ni su estado activo.
     match /usuarios/{uid} {
-      allow read: if request.auth != null && (request.auth.uid == uid || autorizado());
-      allow create, delete: if autorizado() && uid != request.auth.uid;
-      allow update: if autorizado()
-        && (
-          uid != request.auth.uid
-          || (
-            request.resource.data.rol == resource.data.rol
-            && request.resource.data.activo == resource.data.activo
-          )
-        );
+      allow get: if request.auth != null && (request.auth.uid == uid || esDirector());
+      allow list: if esDirector();
+
+      allow create: if esDirector()
+        && uid != request.auth.uid
+        && request.resource.data.email is string
+        && request.resource.data.email.size() > 0
+        && request.resource.data.email.size() <= 120
+        && request.resource.data.nombre is string
+        && request.resource.data.nombre.size() > 0
+        && request.resource.data.nombre.size() <= 200
+        && request.resource.data.rol is string
+        && request.resource.data.rol in ['director', 'editor']
+        && request.resource.data.activo is bool;
+
+      allow update: if esDirector()
+        && uid != request.auth.uid
+        && request.resource.data.rol is string
+        && request.resource.data.rol in ['director', 'editor']
+        && request.resource.data.activo is bool;
+
+      allow delete: if esDirector() && uid != request.auth.uid;
     }
 
     // Cualquier otra ruta queda denegada.

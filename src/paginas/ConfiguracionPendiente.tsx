@@ -39,8 +39,9 @@ export function ConfiguracionPendiente() {
                 valores para desarrollo local.
               </li>
               <li>
-                En GitHub, ve a <em>Settings → Secrets and variables → Actions</em> y añade los seis
-                secretos <code>VITE_FIREBASE_*</code> para que el despliegue funcione.
+                En GitHub, ve a <em>Settings → Secrets and variables → Actions</em>, crea el
+                secreto <code>ENV_FILE</code> y pega dentro el bloque completo de tu archivo{' '}
+                <code>.env</code>.
               </li>
               <li>
                 Vuelve a construir o publicar la aplicación.
