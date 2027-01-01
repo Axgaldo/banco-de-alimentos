@@ -11,14 +11,16 @@ import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { obtenerAuth, obtenerDb } from '../firebase/config';
 import { mensajeErrorFirestore } from '../firebase/errores';
+import { esRolAdministrador, normalizarRol, puedeGestionar } from '../lib/roles';
 import type { EstadoSesion, PerfilUsuario } from '../tipos';
 
 interface ValorSesion {
   usuario: User | null;
   perfil: PerfilUsuario | null;
   estado: EstadoSesion;
+  /** Cuenta activa con rol editor o administrador (puede gestionar). */
   autorizado: boolean;
-  esDirector: boolean;
+  esAdministrador: boolean;
   errorPerfil: string | null;
   salir: () => Promise<void>;
 }
@@ -33,7 +35,7 @@ function normalizarPerfil(uid: string, datos: Record<string, unknown>, usuario: 
       typeof datos.nombre === 'string' && datos.nombre.trim()
         ? datos.nombre
         : (usuario.displayName ?? usuario.email ?? 'Cuenta'),
-    rol: datos.rol === 'director' ? 'director' : 'editor',
+    rol: normalizarRol(datos.rol),
     activo: datos.activo === true,
   };
 }
@@ -89,9 +91,11 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
       ? 'cargando'
       : !usuario
         ? 'sin-sesion'
-        : perfil?.activo
-          ? 'autorizado'
-          : 'no-autorizado';
+        : !perfil?.activo
+          ? 'no-autorizado'
+          : puedeGestionar(perfil.rol)
+            ? 'autorizado'
+            : 'voluntario';
 
   const valor = useMemo<ValorSesion>(
     () => ({
@@ -99,7 +103,7 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
       perfil,
       estado,
       autorizado: estado === 'autorizado',
-      esDirector: estado === 'autorizado' && perfil?.rol === 'director',
+      esAdministrador: estado === 'autorizado' && esRolAdministrador(perfil?.rol),
       errorPerfil,
       salir,
     }),

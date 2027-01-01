@@ -187,22 +187,27 @@ export function RutaProtegida({ children }: { children: ReactNode }) {
     return <Navigate to={`/entrar?volver=${volver}`} replace />;
   }
 
-  if (estado === 'no-autorizado') {
-    return <SolicitudAcceso />;
+  if (estado === 'no-autorizado' || estado === 'voluntario') {
+    return (
+      <div className="pagina">
+        <SolicitudAcceso />
+      </div>
+    );
   }
 
   return <>{children}</>;
 }
 
-function ComprobarDirector({ children }: { children: ReactNode }) {
-  const { esDirector } = useSesion();
+function ComprobarAdministrador({ children }: { children: ReactNode }) {
+  const { esAdministrador } = useSesion();
 
-  if (!esDirector) {
+  if (!esAdministrador) {
     return (
       <div className="tarjeta-mensaje">
-        <h1>Solo para el director</h1>
+        <h1>Solo para administradores</h1>
         <p>
-          La gestión de cuentas y permisos está reservada al director del banco de alimentos.
+          La gestión de cuentas y permisos está reservada a las cuentas con rol de
+          administrador.
         </p>
         <div className="acciones">
           <Link to="/" className="boton boton-primario">
@@ -216,11 +221,11 @@ function ComprobarDirector({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
-/** Protege una pantalla para que solo pueda verla una cuenta autorizada con rol director. */
-export function RutaSoloDirector({ children }: { children: ReactNode }) {
+/** Protege una pantalla para que solo pueda verla una cuenta con rol administrador. */
+export function RutaSoloAdministrador({ children }: { children: ReactNode }) {
   return (
     <RutaProtegida>
-      <ComprobarDirector>{children}</ComprobarDirector>
+      <ComprobarAdministrador>{children}</ComprobarAdministrador>
     </RutaProtegida>
   );
 }

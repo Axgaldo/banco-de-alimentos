@@ -96,8 +96,8 @@ function FormularioSolicitud({
   return (
     <>
       <p>
-        Para acceder a la gestión necesitas que el director apruebe tu cuenta. Envía una solicitud
-        con tus datos y la revisará lo antes posible.
+        Para gestionar actividades y voluntarios necesitas que un administrador apruebe tu
+        solicitud. Envíala con tus datos y la revisará lo antes posible.
       </p>
       {rechazada && (
         <p className="aviso-bloqueado" role="status">
@@ -151,7 +151,7 @@ function FormularioSolicitud({
 
 /**
  * Pantalla para una cuenta que ha iniciado sesión pero no tiene permisos de gestión.
- * Permite enviar (o ver el estado de) una solicitud de acceso al director.
+ * Permite enviar (o ver el estado de) una solicitud de acceso o permisos de gestión.
  */
 export function SolicitudAcceso() {
   const { usuario, perfil, salir, errorPerfil } = useSesion();
@@ -183,8 +183,10 @@ export function SolicitudAcceso() {
   const pendiente = solicitud?.estado === 'pendiente';
   const rechazada = solicitud?.estado === 'rechazada';
   const solicitudAprobadaPeroSinAcceso = solicitud?.estado === 'aprobada' && !perfil?.activo;
+  const esVoluntarioActivo = perfil?.activo === true && perfil?.rol === 'voluntario';
   const nombreInicial =
     solicitud?.nombre ||
+    perfil?.nombre ||
     usuario.displayName ||
     (usuario.email ? usuario.email.split('@')[0] : '');
   const mensajeInicial = solicitud?.mensaje ?? '';
@@ -195,14 +197,18 @@ export function SolicitudAcceso() {
         {pendiente ? <IconoCheck tamano={22} /> : <IconoCandado tamano={22} />}
       </span>
       <h1 id="titulo-solicitud">
-        {pendiente ? 'Solicitud enviada' : 'Solicitar acceso'}
+        {pendiente
+          ? 'Solicitud enviada'
+          : esVoluntarioActivo
+            ? 'Solicitar permisos de gestión'
+            : 'Solicitar acceso'}
       </h1>
 
       {pendiente && solicitud ? (
         <>
           <p>
             La cuenta <strong>{email || solicitud.email}</strong> está registrada, pero aún no tiene
-            permisos de gestión. Tu solicitud está pendiente de revisión por el director.
+            permisos de gestión. Tu solicitud está pendiente de revisión por un administrador.
           </p>
           <div className="solicitud-resumen">
             <p>
@@ -213,17 +219,28 @@ export function SolicitudAcceso() {
             </p>
             {solicitud.mensaje && <p className="solicitud-mensaje">{solicitud.mensaje}</p>}
             <p className="ayuda">
-              Cuando el director la apruebe, esta pantalla se actualizará automáticamente y podrás
-              acceder a la gestión.
+              Cuando un administrador la apruebe, esta pantalla se actualizará automáticamente y
+              podrás acceder a la gestión.
             </p>
           </div>
         </>
       ) : (
         <>
           <p>
-            La cuenta <strong>{email || 'actual'}</strong> ha iniciado sesión, pero no tiene
-            permisos de gestión. La autenticación no da acceso a voluntarios ni a la edición de
-            actividades: solo el director puede autorizar cuentas.
+            {esVoluntarioActivo ? (
+              <>
+                Tu cuenta <strong>{email || 'actual'}</strong> está activa con el rol de
+                voluntario: puedes consultar las actividades públicas, pero no gestionar
+                voluntarios ni actividades. Si necesitas permisos de gestión, envía una solicitud
+                a un administrador.
+              </>
+            ) : (
+              <>
+                La cuenta <strong>{email || 'actual'}</strong> ha iniciado sesión, pero no tiene
+                permisos de gestión. La autenticación no da acceso a voluntarios ni a la edición
+                de actividades: solo un administrador puede autorizar cuentas.
+              </>
+            )}
           </p>
           {solicitudAprobadaPeroSinAcceso && (
             <p className="aviso-bloqueado" role="status">

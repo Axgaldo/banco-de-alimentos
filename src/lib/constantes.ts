@@ -2,6 +2,7 @@ import type { Genero, TipoActividad } from '../tipos';
 
 export const REPO_URL = 'https://github.com/Axgaldo/banco-de-alimentos';
 export const VERSION = `v.${typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '0.0.0'}`;
+export const LOGO_URL = `${import.meta.env.BASE_URL}logo-cabecera.png`;
 
 export const CIUDAD_POR_DEFECTO = 'Granada';
 export const ZONA_HORARIA = 'Europe/Madrid';

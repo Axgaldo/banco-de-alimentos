@@ -7,13 +7,45 @@ import {
   signInWithEmailAndPassword,
   signInWithPopup,
   updateProfile,
+  type User,
 } from 'firebase/auth';
+import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { Cargando } from '../componentes/navegacion';
 import { IconoCandado, IconoSobre } from '../componentes/Iconos';
 import { SolicitudAcceso } from '../componentes/SolicitudAcceso';
 import { useSesion } from '../contextos/SesionContexto';
-import { obtenerAuth } from '../firebase/config';
+import { obtenerAuth, obtenerDb } from '../firebase/config';
 import { esCancelacionUsuario, mensajeErrorAuth } from '../firebase/errores';
+
+/**
+ * Crea el perfil de una cuenta recién registrada con el rol mínimo (voluntario).
+ * Si ya existe un perfil (por ejemplo, una cuenta desactivada), no se modifica.
+ */
+async function asegurarPerfilVoluntario(usuario: User, nombrePreferido?: string): Promise<void> {
+  try {
+    const db = obtenerDb();
+    const referencia = doc(db, 'usuarios', usuario.uid);
+    const existente = await getDoc(referencia);
+    if (existente.exists()) return;
+    const email = usuario.email ?? '';
+    const nombre =
+      (nombrePreferido?.trim() ||
+        usuario.displayName?.trim() ||
+        (email ? email.split('@')[0] : '') ||
+        'Voluntario').slice(0, 200);
+    await setDoc(referencia, {
+      email,
+      nombre,
+      rol: 'voluntario',
+      activo: true,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  } catch {
+    // Si el perfil no se puede crear (por ejemplo, reglas de Firestore aún sin
+    // publicar), la cuenta sigue pudiendo iniciar sesión y enviar una solicitud.
+  }
+}
 
 function rutaVueltaSegura(valor: string | null): string {
   if (!valor) return '/';
@@ -45,7 +77,7 @@ export function Entrar() {
 
   if (estado === 'cargando') return <Cargando texto="Comprobando tu cuenta…" />;
 
-  if (estado === 'autorizado') {
+  if (estado === 'autorizado' || estado === 'voluntario') {
     return <Navigate to={volver} replace />;
   }
 
@@ -76,7 +108,12 @@ export function Entrar() {
     }
     setTrabajando('correo');
     try {
-      await signInWithEmailAndPassword(obtenerAuth(), email.trim(), contrasena);
+      const credencial = await signInWithEmailAndPassword(
+        obtenerAuth(),
+        email.trim(),
+        contrasena,
+      );
+      await asegurarPerfilVoluntario(credencial.user);
     } catch (fallo) {
       setError(mensajeErrorAuth(fallo) || 'No se pudo iniciar sesión.');
     } finally {
@@ -114,6 +151,7 @@ export function Entrar() {
         contrasena,
       );
       await updateProfile(credencial.user, { displayName: nombreLimpio });
+      await asegurarPerfilVoluntario(credencial.user, nombreLimpio);
     } catch (fallo) {
       setError(mensajeErrorAuth(fallo) || 'No se pudo crear la cuenta.');
     } finally {
@@ -129,7 +167,8 @@ export function Entrar() {
     try {
       const proveedor = new GoogleAuthProvider();
       proveedor.setCustomParameters({ prompt: 'select_account' });
-      await signInWithPopup(obtenerAuth(), proveedor);
+      const credencial = await signInWithPopup(obtenerAuth(), proveedor);
+      await asegurarPerfilVoluntario(credencial.user);
     } catch (fallo) {
       if (!esCancelacionUsuario(fallo)) {
         setError(mensajeErrorAuth(fallo) || 'No se pudo continuar con Google.');
@@ -168,8 +207,8 @@ export function Entrar() {
           <h1 id="titulo-entrar">{modoRegistro ? 'Crear cuenta' : 'Entrar'}</h1>
           <p className="subtitulo">
             {modoRegistro
-              ? 'Crea tu cuenta para solicitar acceso a la gestión. No tendrás permisos hasta que el director apruebe tu solicitud.'
-              : 'Acceso reservado a personas autorizadas del banco de alimentos. Los invitados pueden consultar las actividades sin iniciar sesión.'}
+              ? 'Crea tu cuenta de voluntario para consultar las actividades. Un administrador podrá asignarte permisos de gestión más adelante.'
+              : 'Accede con tu cuenta del banco de alimentos. Los invitados pueden consultar las actividades sin iniciar sesión.'}
           </p>
         </div>
 
@@ -237,7 +276,7 @@ export function Entrar() {
             {modoRegistro
               ? trabajando === 'registro'
                 ? 'Creando cuenta…'
-                : 'Crear cuenta y solicitar acceso'
+                : 'Crear cuenta de voluntario'
               : trabajando === 'correo'
                 ? 'Entrando…'
                 : 'Entrar con correo'}
@@ -292,8 +331,8 @@ export function Entrar() {
           )}
           <p className="ayuda">
             {modoRegistro
-              ? 'Al crear la cuenta podrás enviar una solicitud de acceso al director. Hasta que la apruebe no verás datos de voluntarios ni podrás editar actividades.'
-              : 'Las cuentas nuevas no tienen acceso hasta que el director aprueba su solicitud.'}
+              ? 'Tu cuenta se creará con el rol de voluntario: podrás ver las actividades públicas, pero no los datos de voluntarios ni la edición. Si necesitas gestionar, pide a un administrador que te asigne otro rol.'
+              : 'Las cuentas nuevas se crean con el rol de voluntario. Un administrador puede cambiar el rol desde Cuentas.'}
           </p>
           <Link to={enlaceModo(!modoRegistro)} className="enlace-boton">
             {modoRegistro ? '¿Ya tienes cuenta? Iniciar sesión' : '¿No tienes cuenta? Crear cuenta'}

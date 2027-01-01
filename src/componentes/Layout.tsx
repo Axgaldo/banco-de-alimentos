@@ -2,12 +2,13 @@ import { useEffect } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useSesion } from '../contextos/SesionContexto';
 import { useTema } from '../contextos/TemaContexto';
-import { REPO_URL, VERSION } from '../lib/constantes';
+import { LOGO_URL, REPO_URL, VERSION } from '../lib/constantes';
+import { etiquetaRol } from '../lib/roles';
 import { IconoLuna, IconoSalir, IconoSol } from './Iconos';
 
 export function Layout() {
   const { tema, alternarTema } = useTema();
-  const { autorizado, esDirector, estado, perfil, salir } = useSesion();
+  const { autorizado, esAdministrador, estado, perfil, salir } = useSesion();
   const { pathname } = useLocation();
   const navigate = useNavigate();
 
@@ -25,9 +26,14 @@ export function Layout() {
       <header className="cabecera">
         <div className="cabecera-inner">
           <Link to="/" className="marca" aria-label="Banco de Alimentos de Granada, ir al inicio">
-            <span className="marca-icono" aria-hidden="true">
-              BA
-            </span>
+            <img
+              src={LOGO_URL}
+              alt=""
+              className="marca-logo"
+              width={40}
+              height={40}
+              aria-hidden="true"
+            />
             <span className="marca-texto">
               Banco de Alimentos
               <span className="marca-sub">Granada · Gestión</span>
@@ -52,7 +58,7 @@ export function Layout() {
                 Voluntarios
               </NavLink>
             )}
-            {esDirector && (
+            {esAdministrador && (
               <NavLink
                 to="/usuarios"
                 className={({ isActive }) => (isActive ? 'nav-enlace activo' : 'nav-enlace')}
@@ -72,9 +78,12 @@ export function Layout() {
             >
               {tema === 'claro' ? <IconoLuna tamano={18} /> : <IconoSol tamano={18} />}
             </button>
-            {autorizado ? (
+            {autorizado || estado === 'voluntario' ? (
               <>
-                <span className="usuario-nombre" title={perfil?.email}>
+                <span
+                  className="usuario-nombre"
+                  title={perfil ? `${perfil.email} · ${etiquetaRol(perfil.rol)}` : undefined}
+                >
                   {perfil?.nombre}
                 </span>
                 <button

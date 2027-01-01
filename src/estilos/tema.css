@@ -32,6 +32,8 @@
   --cabecera-activo: rgba(255, 255, 255, 0.62);
   --marca-fondo: #0072a8;
   --marca-texto: #ffffff;
+  --marca-logo-fondo: #ffffff;
+  --marca-logo-borde: rgba(10, 42, 64, 0.16);
 
   --exito: #1b8a4b;
   --exito-fondo: rgba(27, 138, 75, 0.12);
@@ -100,6 +102,8 @@
   --cabecera-activo: rgba(255, 255, 255, 0.14);
   --marca-fondo: #5cb8e6;
   --marca-texto: #08202f;
+  --marca-logo-fondo: #ffffff;
+  --marca-logo-borde: rgba(255, 255, 255, 0.24);
 
   --exito: #4cc27b;
   --exito-fondo: rgba(76, 194, 123, 0.14);

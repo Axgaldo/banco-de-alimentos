@@ -9,7 +9,7 @@ export type TipoActividad =
 
 export type Genero = 'mujer' | 'hombre' | 'otro' | 'no_especifica';
 
-export type Rol = 'director' | 'editor';
+export type Rol = 'administrador' | 'editor' | 'voluntario';
 
 export interface Actividad {
   id: string;
@@ -88,6 +88,11 @@ export interface SolicitudAcceso {
   actualizadaEn: Timestamp | null;
 }
 
-export type EstadoSesion = 'cargando' | 'sin-sesion' | 'no-autorizado' | 'autorizado';
+export type EstadoSesion =
+  | 'cargando'
+  | 'sin-sesion'
+  | 'no-autorizado'
+  | 'voluntario'
+  | 'autorizado';
 
 export type Vista = 'lista' | 'cuadricula';

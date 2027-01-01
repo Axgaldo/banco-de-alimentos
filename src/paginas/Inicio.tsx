@@ -35,7 +35,7 @@ function esPeriodo(valor: string | null): valor is Periodo {
 export function Inicio() {
   const { actividades, voluntarios, cargandoActividades, cargandoVoluntarios, errorActividades } =
     useDatos();
-  const { autorizado } = useSesion();
+  const { autorizado, estado } = useSesion();
   const [parametros, setParametros] = useSearchParams();
   const abrir = useAbrir();
   const hoy = hoyISO();
@@ -310,9 +310,18 @@ export function Inicio() {
 
       {!autorizado && (
         <p className="nota-invitado">
-          Estás viendo el catálogo público de actividades.{' '}
-          <Link to="/entrar">Entra con tu cuenta autorizada</Link> para gestionar actividades y
-          voluntarios.
+          {estado === 'voluntario' ? (
+            <>
+              Tu cuenta está activa como voluntario: ves el catálogo público de actividades. Pide
+              a un administrador permisos de gestión si los necesitas.
+            </>
+          ) : (
+            <>
+              Estás viendo el catálogo público de actividades.{' '}
+              <Link to="/entrar">Entra con tu cuenta</Link> para gestionar actividades y
+              voluntarios.
+            </>
+          )}
         </p>
       )}
     </div>

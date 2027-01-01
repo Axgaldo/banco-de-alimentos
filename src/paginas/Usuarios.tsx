@@ -15,6 +15,7 @@ import { iniciales } from '../componentes/TarjetaVoluntario';
 import { useSesion } from '../contextos/SesionContexto';
 import { obtenerDb } from '../firebase/config';
 import { mensajeErrorFirestore } from '../firebase/errores';
+import { etiquetaRol, normalizarRol, ordenRol } from '../lib/roles';
 import type { EstadoSolicitud, PerfilUsuario, Rol, SolicitudAcceso } from '../tipos';
 
 function comoTimestamp(valor: unknown): Timestamp | null {
@@ -44,7 +45,7 @@ function normalizarUsuario(id: string, datos: Record<string, unknown>): PerfilUs
     id,
     email: typeof datos.email === 'string' ? datos.email : '',
     nombre: typeof datos.nombre === 'string' ? datos.nombre : '',
-    rol: datos.rol === 'director' ? 'director' : 'editor',
+    rol: normalizarRol(datos.rol),
     activo: datos.activo === true,
   };
 }
@@ -58,10 +59,6 @@ function fechaHora(marca: Timestamp | null): string {
     hour: '2-digit',
     minute: '2-digit',
   });
-}
-
-function etiquetaRol(rol: Rol): string {
-  return rol === 'director' ? 'director' : 'editor';
 }
 
 export function Usuarios() {
@@ -144,7 +141,7 @@ export function Usuarios() {
       if (a.id === perfilActual?.id && b.id !== perfilActual?.id) return -1;
       if (b.id === perfilActual?.id && a.id !== perfilActual?.id) return 1;
       if (a.activo !== b.activo) return a.activo ? -1 : 1;
-      if (a.rol !== b.rol) return a.rol === 'director' ? -1 : 1;
+      if (a.rol !== b.rol) return ordenRol(a.rol) - ordenRol(b.rol);
       return a.nombre.localeCompare(b.nombre, 'es', { sensitivity: 'base' });
     });
   }, [usuarios, perfilActual?.id]);
@@ -174,7 +171,7 @@ export function Usuarios() {
         actualizadaEn: serverTimestamp(),
       });
       await lote.commit();
-      setAviso(`Acceso aprobado para ${solicitud.email} como ${etiquetaRol(rol)}.`);
+      setAviso(`Acceso aprobado para ${solicitud.email} con rol ${etiquetaRol(rol)}.`);
     } catch (fallo) {
       setError(mensajeErrorFirestore(fallo));
     } finally {
@@ -225,7 +222,7 @@ export function Usuarios() {
         { merge: true },
       );
       if (cambios.rol) {
-        setAviso(`${usuario.nombre || usuario.email} ahora es ${etiquetaRol(rol)}.`);
+        setAviso(`${usuario.nombre || usuario.email} ahora tiene rol ${etiquetaRol(rol)}.`);
       } else {
         setAviso(
           activo
@@ -246,8 +243,9 @@ export function Usuarios() {
         <div>
           <h1>Cuentas y permisos</h1>
           <p className="subtitulo">
-            Aprueba las solicitudes de acceso y decide quién es editor o director. Los editores
-            gestionan actividades y voluntarios; los directores también gestionan cuentas.
+            Las cuentas nuevas se crean como voluntario y solo ven el catálogo público. Los
+            editores gestionan actividades y voluntarios; los administradores lo gestionan todo y
+            además aprueban solicitudes y cambian roles o accesos.
           </p>
         </div>
       </header>
@@ -275,7 +273,7 @@ export function Usuarios() {
                   Solicitudes pendientes <span className="contador">{pendientes.length}</span>
                 </h2>
                 <p className="seccion-subtitulo">
-                  Personas registradas que han pedido acceso a la gestión.
+                  Personas que han pedido permisos de gestión o reactivar su acceso.
                 </p>
               </div>
             </div>
@@ -313,13 +311,13 @@ export function Usuarios() {
                               onChange={(evento) =>
                                 setRolesSolicitud((anterior) => ({
                                   ...anterior,
-                                  [solicitud.id]:
-                                    evento.target.value === 'director' ? 'director' : 'editor',
+                                  [solicitud.id]: normalizarRol(evento.target.value),
                                 }))
                               }
                             >
+                              <option value="voluntario">Voluntario</option>
                               <option value="editor">Editor</option>
-                              <option value="director">Director</option>
+                              <option value="administrador">Administrador</option>
                             </select>
                           </label>
                           <button
@@ -351,7 +349,7 @@ export function Usuarios() {
             <div className="seccion-encabezado">
               <div>
                 <h2 id="titulo-cuentas" className="seccion-titulo">
-                  Cuentas con acceso <span className="contador">{usuarios.length}</span>
+                  Cuentas registradas <span className="contador">{usuarios.length}</span>
                 </h2>
                 <p className="seccion-subtitulo">
                   Puedes cambiar el rol de otra cuenta o retirarle el acceso en cualquier momento.
@@ -360,7 +358,7 @@ export function Usuarios() {
             </div>
 
             {usuarios.length === 0 ? (
-              <p className="vacio-texto">No hay cuentas autorizadas.</p>
+              <p className="vacio-texto">No hay cuentas registradas.</p>
             ) : (
               <div className="cuenta-lista">
                 {usuariosOrdenados.map((usuario) => {
@@ -380,21 +378,19 @@ export function Usuarios() {
                             {usuario.nombre || 'Cuenta'}
                             {esYo && <span className="dato-secundario"> · tú</span>}
                           </h3>
-                          <span
-                            className={`insignia-rol${usuario.rol === 'director' ? ' director' : ''}`}
-                          >
-                            {usuario.rol === 'director' ? 'Director' : 'Editor'}
+                          <span className={`insignia-rol ${usuario.rol}`}>
+                            {etiquetaRol(usuario.rol)}
                           </span>
                           <span className={`estado-hoy ${usuario.activo ? 'libre' : 'ocupado'}`}>
                             <span className="punto-estado" aria-hidden="true" />
-                            {usuario.activo ? 'Activo' : 'Sin acceso'}
+                            {usuario.activo ? 'Activa' : 'Desactivada'}
                           </span>
                         </div>
                         <p className="cuenta-email">{usuario.email || 'Sin correo'}</p>
                         {esYo ? (
                           <p className="ayuda">
                             No puedes cambiar tu propio rol ni quitarte el acceso para no dejar el
-                            sistema sin director.
+                            sistema sin administrador.
                           </p>
                         ) : (
                           <div className="cuenta-acciones">
@@ -405,12 +401,13 @@ export function Usuarios() {
                                 disabled={ocupado !== null}
                                 onChange={(evento) =>
                                   void cambiarUsuario(usuario, {
-                                    rol: evento.target.value === 'director' ? 'director' : 'editor',
+                                    rol: normalizarRol(evento.target.value),
                                   })
                                 }
                               >
+                                <option value="voluntario">Voluntario</option>
                                 <option value="editor">Editor</option>
-                                <option value="director">Director</option>
+                                <option value="administrador">Administrador</option>
                               </select>
                             </label>
                             <button

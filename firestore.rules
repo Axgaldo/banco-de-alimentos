@@ -2,28 +2,33 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Cuenta autorizada: existe /usuarios/{uid} y está activa.
-    function autorizado() {
-      let ruta = /databases/$(database)/documents/usuarios/$(request.auth.uid);
-      return request.auth != null
-        && exists(ruta)
-        && get(ruta).data.activo == true;
-    }
-
-    // Director: cuenta autorizada con rol director.
-    function esDirector() {
+    // Editor o administrador con perfil activo: puede gestionar actividades,
+    // voluntarios y asignaciones. El rol voluntario no tiene permisos de gestión.
+    function puedeGestionar() {
       let ruta = /databases/$(database)/documents/usuarios/$(request.auth.uid);
       return request.auth != null
         && exists(ruta)
         && get(ruta).data.activo == true
-        && get(ruta).data.rol == 'director';
+        && get(ruta).data.rol is string
+        && get(ruta).data.rol.trim().lower() in ['administrador', 'director', 'admin', 'editor'];
     }
 
-    // Actividades: lectura pública; escritura solo cuentas autorizadas.
+    // Administrador activo: además puede gestionar cuentas y solicitudes.
+    // Se aceptan `director` y `admin` como alias heredados.
+    function esAdministrador() {
+      let ruta = /databases/$(database)/documents/usuarios/$(request.auth.uid);
+      return request.auth != null
+        && exists(ruta)
+        && get(ruta).data.activo == true
+        && get(ruta).data.rol is string
+        && get(ruta).data.rol.trim().lower() in ['administrador', 'director', 'admin'];
+    }
+
+    // Actividades: lectura pública; escritura solo para editor/administrador.
     match /actividades/{id} {
       allow read: if true;
 
-      allow create, update: if autorizado()
+      allow create, update: if puedeGestionar()
         && request.resource.data.titulo is string
         && request.resource.data.titulo.size() > 0
         && request.resource.data.titulo.size() <= 200
@@ -57,14 +62,14 @@ service cloud.firestore {
         && request.resource.data.lugar is string
         && request.resource.data.lugar.size() <= 200;
 
-      allow delete: if autorizado();
+      allow delete: if puedeGestionar();
     }
 
-    // Voluntarios: solo lectura/escritura para cuentas autorizadas.
+    // Voluntarios: solo lectura/escritura para editor/administrador.
     match /voluntarios/{id} {
-      allow read: if autorizado();
+      allow read: if puedeGestionar();
 
-      allow create, update: if autorizado()
+      allow create, update: if puedeGestionar()
         && request.resource.data.nombre is string
         && request.resource.data.nombre.size() > 0
         && request.resource.data.nombre.size() <= 200
@@ -87,14 +92,14 @@ service cloud.firestore {
         && request.resource.data.consentimiento is map
         && request.resource.data.consentimiento.aceptado is bool;
 
-      allow delete: if autorizado();
+      allow delete: if puedeGestionar();
     }
 
-    // Asignaciones: solo cuentas autorizadas; el ID debe ser actividadId + '_' + voluntarioId.
+    // Asignaciones: solo editor/administrador; el ID debe ser actividadId + '_' + voluntarioId.
     match /asignaciones/{id} {
-      allow read, delete: if autorizado();
+      allow read, delete: if puedeGestionar();
       allow update: if false;
-      allow create: if autorizado()
+      allow create: if puedeGestionar()
         && request.resource.data.actividadId is string
         && request.resource.data.voluntarioId is string
         && request.resource.data.actividadId.size() > 0
@@ -102,11 +107,11 @@ service cloud.firestore {
         && request.resource.data.actividadId + '_' + request.resource.data.voluntarioId == id;
     }
 
-    // Solicitudes de acceso: cada cuenta registrada puede crear/actualizar la suya
-    // (siempre en estado pendiente) y verla. Solo el director las lista y resuelve.
+    // Solicitudes de acceso/permisos: cada cuenta registrada puede crear/actualizar la
+    // suya (siempre en estado pendiente) y verla. Solo el administrador las lista y resuelve.
     match /solicitudes/{uid} {
-      allow get: if request.auth != null && (request.auth.uid == uid || esDirector());
-      allow list: if esDirector();
+      allow get: if request.auth != null && (request.auth.uid == uid || esAdministrador());
+      allow list: if esAdministrador();
 
       allow create: if request.auth != null
         && request.auth.uid == uid
@@ -133,20 +138,22 @@ service cloud.firestore {
         && request.resource.data.mensaje.size() <= 500
         && request.resource.data.estado == 'pendiente'
       ) || (
-        esDirector()
+        esAdministrador()
         && request.resource.data.estado in ['pendiente', 'aprobada', 'rechazada']
       );
 
-      allow delete: if request.auth != null && (request.auth.uid == uid || esDirector());
+      allow delete: if request.auth != null && (request.auth.uid == uid || esAdministrador());
     }
 
-    // Cuentas permitidas: cada usuario lee su propio perfil; el director lista y
-    // gestiona el resto. Nadie puede cambiar su propio rol ni su estado activo.
+    // Cuentas: cada persona lee su propio perfil; solo el administrador lista y gestiona
+    // el resto. Cualquier cuenta recién creada puede darse de alta a sí misma únicamente
+    // con rol voluntario (sin permisos de gestión); nunca puede modificarse después.
     match /usuarios/{uid} {
-      allow get: if request.auth != null && (request.auth.uid == uid || esDirector());
-      allow list: if esDirector();
+      allow get: if request.auth != null && (request.auth.uid == uid || esAdministrador());
+      allow list: if esAdministrador();
 
-      allow create: if esDirector()
+      allow create: if (
+        esAdministrador()
         && uid != request.auth.uid
         && request.resource.data.email is string
         && request.resource.data.email.size() > 0
@@ -155,16 +162,34 @@ service cloud.firestore {
         && request.resource.data.nombre.size() > 0
         && request.resource.data.nombre.size() <= 200
         && request.resource.data.rol is string
-        && request.resource.data.rol in ['director', 'editor']
-        && request.resource.data.activo is bool;
+        && request.resource.data.rol in ['administrador', 'editor', 'voluntario']
+        && request.resource.data.activo is bool
+      ) || (
+        request.auth != null
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['email', 'nombre', 'rol', 'activo', 'createdAt', 'updatedAt'])
+        && request.resource.data.email is string
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.nombre is string
+        && request.resource.data.nombre.size() > 0
+        && request.resource.data.nombre.size() <= 200
+        && request.resource.data.rol == 'voluntario'
+        && request.resource.data.activo == true
+      );
 
-      allow update: if esDirector()
+      allow update: if esAdministrador()
         && uid != request.auth.uid
+        && request.resource.data.email is string
+        && request.resource.data.email.size() > 0
+        && request.resource.data.email.size() <= 120
+        && request.resource.data.nombre is string
+        && request.resource.data.nombre.size() > 0
+        && request.resource.data.nombre.size() <= 200
         && request.resource.data.rol is string
-        && request.resource.data.rol in ['director', 'editor']
+        && request.resource.data.rol in ['administrador', 'editor', 'voluntario']
         && request.resource.data.activo is bool;
 
-      allow delete: if esDirector() && uid != request.auth.uid;
+      allow delete: if esAdministrador() && uid != request.auth.uid;
     }
 
     // Cualquier otra ruta queda denegada.

@@ -154,18 +154,16 @@ code {
   border-radius: var(--radio-pequeno);
 }
 
-.marca-icono {
-  width: 38px;
-  height: 38px;
+.marca-logo {
+  width: 40px;
+  height: 40px;
   flex-shrink: 0;
-  display: grid;
-  place-items: center;
-  border-radius: 10px;
-  background: var(--marca-fondo);
-  color: var(--marca-texto);
-  font-size: 0.86rem;
-  font-weight: 800;
-  letter-spacing: 0.02em;
+  padding: 3px;
+  object-fit: contain;
+  display: block;
+  border-radius: 50%;
+  background: var(--marca-logo-fondo);
+  box-shadow: 0 0 0 1px var(--marca-logo-borde);
 }
 
 .marca-texto {
@@ -2334,10 +2332,15 @@ a.hero:hover {
   white-space: nowrap;
 }
 
-.insignia-rol.director {
+.insignia-rol.administrador {
   background: var(--primario);
   border-color: var(--primario);
   color: var(--primario-texto);
+}
+
+.insignia-rol.voluntario {
+  background: var(--fondo);
+  color: var(--texto-suave);
 }
 
 .seccion-cuentas {

@@ -1,6 +1,6 @@
 import { HashRouter, Route, Routes, useLocation, type Location } from 'react-router-dom';
 import { Layout } from './componentes/Layout';
-import { EnModal, RutaProtegida, RutaSoloDirector } from './componentes/navegacion';
+import { EnModal, RutaProtegida, RutaSoloAdministrador } from './componentes/navegacion';
 import { firebaseConfigurado } from './firebase/config';
 import { ProveedorDatos } from './contextos/DatosContexto';
 import { ProveedorSesion } from './contextos/SesionContexto';
@@ -147,9 +147,9 @@ function RutasBase({ location }: { location?: Location }) {
         <Route
           path="/usuarios"
           element={
-            <RutaSoloDirector>
+            <RutaSoloAdministrador>
               <Usuarios />
-            </RutaSoloDirector>
+            </RutaSoloAdministrador>
           }
         />
         <Route path="/entrar" element={<Entrar />} />
