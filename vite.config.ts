@@ -10,7 +10,7 @@ export default defineConfig(({ command, mode }) => {
     base: command === 'build' ? entorno.VITE_BASE_PATH || '/banco-de-alimentos/' : '/',
     plugins: [react()],
     define: {
-      __APP_VERSION__: JSON.stringify(process.env.npm_package_version || '1.0.0'),
+      __APP_VERSION__: JSON.stringify(process.env.npm_package_version || '1.0.1'),
     },
     test: {
       environment: 'node',

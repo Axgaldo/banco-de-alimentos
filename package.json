@@ -1,7 +1,7 @@
 {
   "name": "banco-de-alimentos",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.0.1",
   "type": "module",
   "description": "Gestión interna de actividades y voluntariado del Banco de Alimentos de Granada",
   "scripts": {

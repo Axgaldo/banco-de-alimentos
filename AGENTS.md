@@ -2,7 +2,7 @@
 
 > Este archivo es el **manual de operación del proyecto** para agentes de IA y personas.
 > Léelo entero antes de tocar nada y actualízalo al terminar cada sesión de trabajo.
-> Última actualización: 2027-01-01 · Versión del proyecto: **v.0.0.1** (código completo, pendiente de configuración real de Firebase/GitHub)
+> Última actualización: 2027-01-01 · Versión del proyecto: **v.1.0.1** · Firestore en Madrid (UE) · aplicación desplegada en GitHub Pages
 
 ---
 
@@ -15,9 +15,14 @@ Banco de Alimentos de Granada, pero ampliable a otras ciudades):
   formaciones, etc.) por fecha y con los **voluntarios apuntados** a cada una.
 - Guardar y gestionar la ficha de **voluntarios** (nombre, nacimiento, DNI, género,
   observaciones y ciudad).
-- **Solo cuentas autorizadas** (director y cuentas permitidas) pueden crear, editar o
-  borrar. Sin sesión iniciada (modo invitado) se pueden ver las actividades, nunca los
-  voluntarios ni sus datos.
+- **Solo cuentas con rol `editor` o `administrador`** pueden crear, editar o borrar.
+  Las cuentas con rol `voluntario` y los invitados solo ven el catálogo público de
+  actividades, nunca los voluntarios ni sus datos. Solo el **administrador** gestiona
+  cuentas y permisos desde `/usuarios`.
+- Todas las cuentas nuevas se registran automáticamente con rol `voluntario` en
+  `usuarios/{uid}` (correo+contraseña o Google).
+- La marca visual usa el logotipo del Banco de Alimentos en la cabecera, el favicon y los
+  iconos de la web app.
 - En el futuro el modo invitado debe poder servir como **catálogo público de actividades**.
 
 Repositorio: <https://github.com/Axgaldo/banco-de-alimentos> · Despliegue: GitHub Pages.
@@ -60,18 +65,27 @@ Repositorio: <https://github.com/Axgaldo/banco-de-alimentos> · Despliegue: GitH
 11. **La tarjeta es el botón**: la tarjeta completa de una actividad o voluntario es un
     enlace/botón interactivo que abre su ficha. No hay botones «Ver actividad» ni «Datos
     de usuario». En la ficha están «Editar» y «Eliminar» (con doble confirmación).
-12. **Versión**: la versión vive en `package.json` (semver, ahora `0.0.1`) y se inyecta en
-    el build. En el pie de página se muestra siempre **`v.0.0.1`** como enlace a
-    <https://github.com/Axgaldo/banco-de-alimentos>. El README llevará badge/etiqueta de
-    versión. Al publicar una versión se crea la etiqueta local `v.0.0.1`.
-13. **Imágenes**: no implementar subida de imágenes todavía. El modelo deja reservado un
+12. **Versión**: la versión vive en `package.json` (semver; ahora `1.0.1`) y se inyecta en
+    el build. En el pie de página se muestra siempre la versión actual (p. ej. **`v.1.0.1`**)
+    como enlace a <https://github.com/Axgaldo/banco-de-alimentos>. El README llevará
+    badge/etiqueta de versión. Al publicar una versión se crea la etiqueta local
+    correspondiente (`v.1.0.1`).
+13. **Cada cambio, una versión y un commit**: todos los commits y cambios, por pequeños
+    que sean (código, estilos, configuración, documentación o imágenes), deben incrementar
+    la versión en `package.json` y en las referencias de versión del README y de este
+    archivo. Un cambio versionado va en un único commit atómico que incluye el cambio y su
+    incremento de versión. Si el propietario pide varios cambios distintos, se pueden
+    hacer varios commits seguidos, cada uno con su propio incremento de versión. No mezclar
+    cambios no relacionados en un mismo commit.
+14. **Imágenes**: no implementar subida de imágenes todavía. El modelo deja reservado un
     campo opcional `imagen` (ruta de Firebase Storage) para el futuro.
-14. **Comprobación antes de commitear**: `npm run build` debe pasar sin errores; si hay
+15. **Comprobación antes de commitear**: `npm run build` debe pasar sin errores; si hay
     lint/tests, también. No dejar `console.log` de depuración.
-15. **Commits**: atómicos, en español, con prefijo convencional
-    (`feat:`, `fix:`, `docs:`, `chore:`, `style:`, `refactor:`). Ejemplo:
-    `feat: listado de actividades con filtros por URL`.
-16. Si un requisito es ambiguo o cambia el alcance, anótalo en «Decisiones abiertas» y
+16. **Commits**: atómicos, en español, con prefijo convencional
+    (`feat:`, `fix:`, `docs:`, `chore:`, `style:`, `refactor:`), y siempre con el
+    incremento de versión indicado en la directiva 13. Ejemplo:
+    `feat: listado de actividades con filtros por URL (v1.0.2)`.
+17. Si un requisito es ambiguo o cambia el alcance, anótalo en «Decisiones abiertas» y
     pregunta al propietario antes de inventar comportamiento.
 
 ---
@@ -85,26 +99,29 @@ Repositorio: <https://github.com/Axgaldo/banco-de-alimentos> · Despliegue: GitH
 | Estilos | CSS propio con variables CSS (`data-tema="claro|oscuro"`) | Minimalismo, sin dependencias de UI |
 | Backend | Firebase Firestore + Firebase Auth (correo+contraseña **y** Google) | Plan gratuito suficiente |
 | Despliegue | GitHub Actions → GitHub Pages (oficial `deploy-pages`) | Se activa tras el primer push |
-| Tests | Vitest para lógica pura (fechas, DNI, disponibilidad, estadísticas) | Sin DOM, rápido |
+| Tests | Vitest para lógica pura (fechas, DNI, disponibilidad, estadísticas, roles) | Sin DOM, rápido |
 
 Estructura:
 
 ```
 .github/workflows/deploy.yml     Despliegue a GitHub Pages
-public/favicon.svg
+public/                          favicon-32.png, apple-touch-icon.png, icono-192.png,
+                                 icono-512.png, logo-cabecera.png, manifest.webmanifest
 src/
+  assets/marca/                  Logotipos originales del Banco de Alimentos
   main.tsx, App.tsx              Arranque, providers y rutas (incl. modales)
   estilos/tema.css, app.css      Variables de tema y estilos
-  lib/                           fechas.ts, disponibilidad.ts, estadisticas.ts, dni.ts, constantes.ts
-                                 + *.test.ts (Vitest)
+  lib/                           fechas.ts, disponibilidad.ts, estadisticas.ts, dni.ts,
+                                 constantes.ts, roles.ts + *.test.ts (Vitest)
   firebase/                      config.ts, datos.ts, errores.ts
   contextos/                     TemaContexto, SesionContexto, DatosContexto
   componentes/                   Layout, navegacion (EnModal, EnlaceModal, RutaProtegida…),
                                  TarjetaActividad, TarjetaVoluntario, EtiquetaTipo, Calendario,
-                                 MiniCalendario, DialogoBorrado, GestionVoluntarios, Iconos
+                                 MiniCalendario, DialogoBorrado, GestionVoluntarios, Iconos,
+                                 SolicitudAcceso
   paginas/                       Inicio, Actividades, ActividadFicha, ActividadFormulario,
-                                 Voluntarios, VoluntarioFicha, VoluntarioFormulario, Entrar, Legal,
-                                 NoEncontrado, ConfiguracionPendiente
+                                 Voluntarios, VoluntarioFicha, VoluntarioFormulario, Usuarios,
+                                 Entrar, Legal, NoEncontrado, ConfiguracionPendiente
 firestore.rules                  Reglas de seguridad (fuente de verdad, se pegan en consola)
 .env.example                     Variables VITE_FIREBASE_*
 AGENTS.md, README.md
@@ -135,7 +152,7 @@ Colecciones en español, todo en minúsculas. IDs autogenerados por Firestore.
 > documento público no filtra identificadores de voluntarios a los invitados. Ver
 > `asignaciones`.
 
-### `asignaciones/{actividadId}_{voluntarioId}` — solo usuarios autorizados
+### `asignaciones/{actividadId}_{voluntarioId}` — solo editor/administrador
 | Campo | Tipo | Notas |
 |---|---|---|
 | `actividadId` | string | ID de la actividad |
@@ -147,9 +164,9 @@ Colecciones en español, todo en minúsculas. IDs autogenerados por Firestore.
   es `setDoc`, quitar es `deleteDoc`; evita condiciones de carrera y límites de arrays).
 - Al borrar una actividad se borran en lote sus asignaciones; al borrar un voluntario, las
   suyas. El estado de la app compone `actividad.voluntarioIds` a partir de esta colección
-  solo para usuarios autorizados (los invitados siempre lo ven vacío).
+  solo para editor/administrador (invitados y voluntarios lo ven vacío).
 
-### `voluntarios/{id}` — lectura solo usuarios autorizados
+### `voluntarios/{id}` — lectura/escritura solo editor/administrador
 | Campo | Tipo | Notas |
 |---|---|---|
 | `nombre` | string | obligatorio (nombre y apellidos) |
@@ -163,38 +180,44 @@ Colecciones en español, todo en minúsculas. IDs autogenerados por Firestore.
 | `consentimiento` | objeto `{ aceptado: boolean, fecha: timestamp }` | casilla obligatoria en el formulario |
 | `createdAt`, `updatedAt` | timestamp | |
 
-### `usuarios/{uid}` — cuentas permitidas
+### `usuarios/{uid}` — cuentas registradas
 | Campo | Tipo | Notas |
 |---|---|---|
 | `email` | string | |
 | `nombre` | string | |
-| `rol` | `director` \| `editor` | `director` gestiona cuentas y permisos; `editor` gestiona actividades y voluntarios |
-| `activo` | boolean | si es `false` no puede leer ni escribir |
+| `rol` | `administrador` \| `editor` \| `voluntario` | `administrador` lo gestiona todo y gestiona cuentas y permisos; `editor` gestiona actividades, voluntarios y asignaciones; `voluntario` solo ve el catálogo público (igual que un invitado). Los valores heredados `director` y `admin` se tratan como `administrador`. |
+| `activo` | boolean | si es `false` no puede leer datos privados ni escribir |
 | `createdAt`, `updatedAt` | timestamp | |
 
-- Cualquier persona puede registrarse (correo+contraseña o Google), pero sin un documento
-  `usuarios/{uid}` con `activo: true` no tiene permisos: la app muestra la pantalla de
-  solicitud de acceso.
-- El primer director se crea a mano en la consola de Firebase (Authentication → Users y
-  documento `usuarios/{uid}`). A partir de ahí, el director gestiona las demás cuentas
-  desde `/usuarios` (aprobar/rechazar solicitudes, cambiar rol y activar/desactivar).
-- Nadie puede cambiar su propio `rol` ni su `activo` (evita dejar el sistema sin director).
-- Invitados (sin sesión): leen `actividades`. No leen `voluntarios` ni `usuarios`.
+- Cualquier persona puede registrarse (correo+contraseña o Google). Al registrarse se crea
+  automáticamente `usuarios/{uid}` con rol `voluntario` y `activo: true`; si el documento
+  ya existía (por ejemplo, una cuenta desactivada), no se modifica.
+- Sin un documento `usuarios/{uid}` activo no hay permisos de gestión: la app muestra la
+  pantalla de solicitud de acceso/permisos.
+- El primer administrador se crea a mano en la consola de Firebase (Authentication → Users
+  y documento `usuarios/{uid}` con `rol: 'administrador'`; también se acepta el alias
+  heredado `director`). A partir de ahí, el administrador gestiona las demás cuentas desde
+  `/usuarios` (aprobar/rechazar solicitudes, cambiar rol y activar/desactivar).
+- Nadie puede cambiar su propio `rol` ni su `activo` (evita dejar el sistema sin
+  administrador).
+- Invitados y cuentas con rol `voluntario`: leen `actividades`. No leen `voluntarios`,
+  `asignaciones` ni `usuarios`.
 
-### `solicitudes/{uid}` — solicitudes de acceso
+### `solicitudes/{uid}` — solicitudes de acceso o permisos de gestión
 | Campo | Tipo | Notas |
 |---|---|---|
 | `uid` | string | UID de Authentication (mismo que el ID del documento) |
 | `email` | string | Debe coincidir con el correo de la cuenta autenticada |
 | `nombre` | string | Nombre y apellidos declarados (1–120 caracteres) |
 | `mensaje` | string | Opcional (máx. 500 caracteres) |
-| `estado` | `pendiente` \| `aprobada` \| `rechazada` | La cuenta solo puede escribir `pendiente`; el director lo resuelve |
+| `estado` | `pendiente` \| `aprobada` \| `rechazada` | La cuenta solo puede escribir `pendiente`; el administrador lo resuelve |
 | `creadaEn`, `actualizadaEn` | timestamp | |
 
 - La cuenta autenticada puede crear/actualizar su propia solicitud (siempre en
-  `pendiente`), verla y borrarla. Solo el director puede listar todas y cambiar su estado.
+  `pendiente`), verla y borrarla. Solo el administrador puede listar todas y cambiar su
+  estado.
 - Aprobar una solicitud crea/actualiza en lote el documento `usuarios/{uid}` con el rol
-  elegido y `activo: true`.
+  elegido (`voluntario`, `editor` o `administrador`) y `activo: true`.
 
 ---
 
@@ -204,21 +227,23 @@ Colecciones en español, todo en minúsculas. IDs autogenerados por Firestore.
 |---|---|---|
 | `/` | Inicio: próxima actividad, últimas y próximas; resumen si hay sesión | Público |
 | `/actividades` | Listado + calendario. Query: `vista=lista\|cuadricula`, `orden=fecha-asc\|fecha-desc\|nombre-asc\|nombre-desc`, `agrupar=mes\|ciudad\|tipo\|ninguno`, `anio=AAAA`, `mes=1..12\|todos` | Público |
-| `/actividades/nueva?fecha=YYYY-MM-DD` | Formulario de creación (fecha precargada si se pulsa un día del calendario) | Autorizado |
+| `/actividades/nueva?fecha=YYYY-MM-DD` | Formulario de creación (fecha precargada si se pulsa un día del calendario) | Editor/administrador |
 | `/actividades/:id` | Ficha (modal sobre el listado si se llega desde él; página completa si es enlace directo) | Público (sin voluntarios) |
-| `/actividades/:id/editar` | Formulario de edición | Autorizado |
-| `/voluntarios` | Listado. Query: `vista`, `orden=nombre-asc\|nombre-desc\|alta-desc`, `agrupar=ciudad\|genero\|ninguno` | Autorizado |
-| `/voluntarios/nuevo` | Formulario de creación | Autorizado |
-| `/voluntarios/:id` | Ficha con actividades asignadas y disponibilidad | Autorizado |
-| `/voluntarios/:id/editar` | Formulario de edición | Autorizado |
-| `/usuarios` | Cuentas y permisos: solicitudes pendientes, roles y acceso | Director |
-| `/entrar?volver=<ruta>` | Inicio de sesión (correo+contraseña o Google) o solicitud de acceso si la cuenta no tiene permisos | Público |
-| `/entrar?modo=registro` | Crear cuenta (correo+contraseña) | Público |
+| `/actividades/:id/editar` | Formulario de edición | Editor/administrador |
+| `/voluntarios` | Listado. Query: `vista`, `orden=nombre-asc\|nombre-desc\|alta-desc`, `agrupar=ciudad\|genero\|ninguno` | Editor/administrador |
+| `/voluntarios/nuevo` | Formulario de creación | Editor/administrador |
+| `/voluntarios/:id` | Ficha con actividades asignadas y disponibilidad | Editor/administrador |
+| `/voluntarios/:id/editar` | Formulario de edición | Editor/administrador |
+| `/usuarios` | Cuentas y permisos: solicitudes pendientes, roles y acceso | Administrador |
+| `/entrar?volver=<ruta>` | Inicio de sesión (correo+contraseña o Google) o solicitud de acceso/permisos si la cuenta no tiene permisos de gestión | Público |
+| `/entrar?modo=registro` | Crear cuenta (se crea con rol voluntario) | Público |
 | `/legal/privacidad`, `/legal/aviso` | Textos legales | Público |
 
 - Al intentar una ruta protegida sin sesión se redirige a `/entrar?volver=...`.
-- Si una cuenta ha iniciado sesión pero no tiene autorización (o está desactivada), tanto
-  `/entrar` como cualquier ruta protegida muestran la pantalla «Solicitar acceso».
+- Las rutas protegidas exigen rol `editor` o `administrador` activo. Si la cuenta está
+  desactivada o es `voluntario`, muestran la pantalla de solicitud de acceso/permisos sin
+  cargar datos privados. En `/entrar`, una cuenta desactivada ve esa misma pantalla y una
+  cuenta activa (incluido `voluntario`) se redirige a `volver`.
 - «Cancelar» y el botón atrás del navegador cierran el formulario/ficha. Si no hay
   historial previo (enlace directo), se navega a la ruta padre con `replace`.
 - Tras guardar un formulario se va a la ficha correspondiente (sin dejar el formulario en
@@ -229,18 +254,20 @@ Colecciones en español, todo en minúsculas. IDs autogenerados por Firestore.
 ## 6. Especificación funcional y de experiencia
 
 ### 6.1 Inicio (`/`)
-- Cabecera fija: marca → inicio; enlaces **Inicio · Actividades · Voluntarios** (solo
-  con sesión autorizada) y **Cuentas** (solo director); selector de tema claro/oscuro;
-  «Entrar», o para una cuenta sin permisos «Solicitar acceso» + «Salir», o menú de cuenta
-  (nombre, «Salir»).
+- Cabecera fija: logotipo + marca → inicio; enlaces **Inicio · Actividades · Voluntarios**
+  (solo editor/administrador) y **Cuentas** (solo administrador); selector de tema
+  claro/oscuro; «Entrar»; «Solicitar acceso» + «Salir» para una cuenta autenticada sin
+  perfil activo; y nombre + «Salir» para cuentas con rol voluntario, editor o
+  administrador.
 - **Hero**: próxima actividad con cuenta atrás («Hoy», «Mañana», «En 12 días»).
 - **Próximas actividades** y **Últimas actividades** (estilo cartelera de conciertos):
   tarjetas pulsables, ordenadas por fecha, en cuadrícula/scroll horizontal.
-- **Si hay sesión**: panel de resumen con selector Semana / Mes / Total: voluntarios más
-  ocupados (top 5 con nº de actividades), nº de actividades y nº de asignaciones.
-- **Invitado**: no ve ningún dato de voluntarios (ni nombres, ni recuentos, ni
-  estadísticas). Solo actividades.
-- Pie: `v.0.0.1` enlazado al repositorio + enlaces legales.
+- **Si hay sesión de gestión (editor/administrador)**: panel de resumen con selector
+  Semana / Mes / Total: voluntarios más ocupados (top 5 con nº de actividades), nº de
+  actividades y nº de asignaciones.
+- **Invitados y cuentas voluntarias**: no ven ningún dato de voluntarios (ni nombres, ni
+  recuentos, ni estadísticas). Solo actividades.
+- Pie: versión actual (p. ej. `v.1.0.0`) enlazada al repositorio + enlaces legales.
 
 ### 6.2 Actividades (`/actividades`)
 - Selector de **año** (del presente hacia 20 años atrás y cualquier año con datos) y
@@ -248,8 +275,8 @@ Colecciones en español, todo en minúsculas. IDs autogenerados por Firestore.
 - Barra de herramientas: vista lista/cuadrícula; orden (fecha ↑, fecha ↓, nombre A–Z,
   nombre Z–A); agrupar (mes cuando hay «todos los meses», ciudad, tipo, ninguno).
 - Lista o cuadrícula de tarjetas-agrupadas con encabezado de grupo. Cada tarjeta: fecha,
-  título, tipo, ciudad y (con sesión) nº de voluntarios apuntados. Tarjeta = enlace a la
-  ficha.
+  título, tipo, ciudad y (con sesión de gestión) nº de voluntarios apuntados. Tarjeta =
+  enlace a la ficha.
 - **Calendario** (lateral fijo en escritorio, arriba en móvil) del mes seleccionado:
   - Mensaje superior: «Hoy hay N actividades», «Próxima actividad: … en N días» o «No hay
     actividades próximas». Cuenta atrás siempre referida a la próxima actividad respecto a
@@ -261,7 +288,7 @@ Colecciones en español, todo en minúsculas. IDs autogenerados por Firestore.
 
 ### 6.3 Ficha de actividad (`/actividades/:id`)
 - Cabecera con título, tipo, fecha(s), horario, ciudad y lugar, descripción.
-- Voluntarios apuntados (solo con sesión): lista de los asignados y gestión:
+- Voluntarios apuntados (solo editor/administrador): lista de los asignados y gestión:
   - Buscador/selector con todos los voluntarios, ordenados con los libres primero y toggles
     «Solo libres» y «Ocultar asignados».
   - **Código de colores** respecto a las fechas de la actividad: **verde = libre**,
@@ -272,11 +299,12 @@ Colecciones en español, todo en minúsculas. IDs autogenerados por Firestore.
     ligera; nunca doble confirmación para quitar, sí para borrar entidades).
   - Botón «Nuevo voluntario»: abre el formulario de creación y, al guardar, lo asigna
     automáticamente a esta actividad.
-- Botones **Editar** y **Eliminar** (solo con sesión). Eliminar exige **doble
+- Botones **Editar** y **Eliminar** (solo editor/administrador). Eliminar exige **doble
   confirmación** en dos pasos.
-- Invitado: ve la ficha sin la sección de voluntarios ni botones de gestión.
+- Invitado o cuenta voluntaria: ve la ficha sin la sección de voluntarios ni botones de
+  gestión.
 
-### 6.4 Voluntarios (`/voluntarios`) — solo con sesión
+### 6.4 Voluntarios (`/voluntarios`) — solo editor/administrador
 - Barra de herramientas: vista lista/cuadrícula; orden (nombre A–Z, Z–A, alta más
   reciente); agrupar (ciudad, género, ninguno).
 - Tarjeta: nombre, ciudad, edad (o fecha de nacimiento), punto de disponibilidad **hoy**
@@ -330,8 +358,10 @@ No hay que copiarlo literalmente, pero la app debe sentirse de la misma familia.
 - **Estilo**: minimalista, mucho aire, tarjetas con borde fino y esquinas suaves (8–12 px),
   sin sombras fuertes, tipografía del sistema (`system-ui, "Segoe UI", Roboto, sans-serif`),
   títulos con peso 650–700 y `letter-spacing` ligeramente negativo, sin fuentes externas.
-  La marca puede ser un pequeño icono/logo textual en azul (sin descargar imágenes de la
-  web original por derechos).
+  La marca usa el logotipo real del Banco de Alimentos de Granada (originales en
+  `src/assets/marca/` y versiones optimizadas en `public/`): versión transparente en la
+  cabecera y versión con fondo blanco para `favicon-32.png`, `apple-touch-icon.png` e
+  iconos del manifest (192 y 512 px).
 - La paleta vive en variables CSS (`src/estilos/tema.css`); los componentes no usan colores
   literales.
 
@@ -340,25 +370,40 @@ No hay que copiarlo literalmente, pero la app debe sentirse de la misma familia.
   (`tema`), respetando `prefers-color-scheme` si no hay preferencia guardada.
 - Variables CSS para colores, radios y espaciados; sin parpadeo al cargar.
 
-### 6.9 Cuentas, solicitudes y permisos (acordado en sesión 3)
-- El registro público de Firebase Authentication se mantiene activado (correo+contraseña
-  y Google). Registrar una cuenta **no da ningún permiso**: sin `usuarios/{uid}` activo,
-  la persona solo ve el catálogo público y la pantalla «Solicitar acceso».
-- `/entrar?modo=registro` permite crear cuenta con nombre, correo y contraseña; al crearla
-  (o al entrar con Google sin perfil) se muestra la pantalla de solicitud.
-- La pantalla «Solicitar acceso» (`SolicitudAcceso`, usada en `/entrar` y en
-  `RutaProtegida`) permite enviar nombre y mensaje opcional, y queda a la espera en
-  tiempo real. Si el director aprueba, la cuenta pasa a autorizada sin recargar. Si se
-  rechaza o se desactiva, se puede volver a solicitar.
-- `/usuarios` (solo director, `RutaSoloDirector` + reglas) muestra:
+### 6.9 Cuentas, roles y permisos (sesión 5)
+
+- **Roles**:
+  - `voluntario`: cuenta activa sin permisos de gestión. Ve exactamente lo mismo que un
+    invitado (el catálogo público de actividades); no lee voluntarios ni asignaciones y
+    no puede editar nada.
+  - `editor`: gestiona actividades, voluntarios y asignaciones. No ve `/usuarios`.
+  - `administrador`: todo lo de `editor` y además gestiona cuentas, roles, solicitudes y
+    accesos desde `/usuarios`.
+  - Los valores heredados `director` y `admin` se aceptan como alias de `administrador`
+    tanto en la app (`src/lib/roles.ts`) como en las reglas de Firestore.
+- **Registro automático**: el registro público de Firebase Authentication sigue activado
+  (correo+contraseña y Google). Al crear una cuenta se crea automáticamente su documento
+  `usuarios/{uid}` con `rol: 'voluntario'` y `activo: true` (las cuentas existentes sin
+  perfil también lo reciben al iniciar sesión). Si el perfil ya existe (por ejemplo, una
+  cuenta desactivada), no se modifica.
+- `/entrar?modo=registro` permite crear cuenta con nombre, correo y contraseña; Google
+  también crea el perfil de voluntario. Tras el registro, la cuenta activa vuelve a la
+  ruta de origen (`volver`) o al inicio.
+- Las cuentas nuevas aparecen en **Cuentas registradas** de `/usuarios` con su rol y
+  estado, para que un administrador pueda ascenderlas a `editor` o `administrador` o
+  desactivarlas.
+- `/usuarios` (solo administrador, `RutaSoloAdministrador` + reglas) muestra:
   - **Solicitudes pendientes**: nombre, correo, mensaje y fecha; selector de rol
-    (`editor`/`director`); botones «Aprobar acceso» (crea/actualiza en lote
-    `usuarios/{uid}` y marca la solicitud como `aprobada`) y «Rechazar».
-  - **Cuentas con acceso**: rol y estado; permite cambiar el rol de otra cuenta entre
-    `editor` y `director` y activar/desactivar su acceso. La propia cuenta no tiene
-    controles (no puede autodegradarse ni desactivarse).
-- Roles: `editor` gestiona actividades, voluntarios y asignaciones; `director` además
-  gestiona cuentas y solicitudes. Las reglas de Firestore son la barrera real.
+    (`voluntario`, `editor` o `administrador`); botones «Aprobar acceso» (crea/actualiza
+    en lote `usuarios/{uid}` y marca la solicitud como `aprobada`) y «Rechazar».
+  - **Cuentas registradas**: rol y estado; permite cambiar el rol de otra cuenta entre
+    `voluntario`, `editor` y `administrador` y activar/desactivar su acceso. La propia
+    cuenta no tiene controles (no puede autodegradarse ni desactivarse).
+- La pantalla `SolicitudAcceso` permite a una cuenta sin perfil activo (o a un voluntario
+  que abra una ruta protegida) enviar una solicitud de acceso o permisos de gestión en
+  `solicitudes/{uid}`, con nombre y mensaje opcional; el administrador la ve en tiempo
+  real y decide. Si se rechaza o se desactiva, se puede volver a solicitar.
+- Las reglas de Firestore son la barrera real; la UI solo refleja los permisos.
 
 ---
 
@@ -367,29 +412,43 @@ No hay que copiarlo literalmente, pero la app debe sentirse de la misma familia.
 La fuente de verdad es `firestore.rules`; se pega en la consola de Firebase (Firestore →
 Reglas → Publicar) o se despliega con CLI. Regla de oro: todo denegado salvo lo aquí
 escrito (incluye un `match /{document=**}` final que deniega cualquier ruta no prevista).
+Las reglas permiten a una cuenta recién creada crear únicamente su propio
+`usuarios/{uid}` con rol `voluntario` y `activo: true`; no puede editar su perfil después.
+Para retirar el acceso se pone `activo: false` (no se borra el documento), de modo que la
+cuenta no puede volver a autoregistrarse como voluntario.
 
 ```js
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    function autorizado() {
-      let ruta = /databases/$(database)/documents/usuarios/$(request.auth.uid);
-      return request.auth != null
-        && exists(ruta)
-        && get(ruta).data.activo == true;
-    }
 
-    function esDirector() {
+    // Editor o administrador con perfil activo: puede gestionar actividades,
+    // voluntarios y asignaciones. El rol voluntario no tiene permisos de gestión.
+    function puedeGestionar() {
       let ruta = /databases/$(database)/documents/usuarios/$(request.auth.uid);
       return request.auth != null
         && exists(ruta)
         && get(ruta).data.activo == true
-        && get(ruta).data.rol == 'director';
+        && get(ruta).data.rol is string
+        && get(ruta).data.rol.trim().lower() in ['administrador', 'director', 'admin', 'editor'];
     }
 
+    // Administrador activo: además puede gestionar cuentas y solicitudes.
+    // Se aceptan `director` y `admin` como alias heredados.
+    function esAdministrador() {
+      let ruta = /databases/$(database)/documents/usuarios/$(request.auth.uid);
+      return request.auth != null
+        && exists(ruta)
+        && get(ruta).data.activo == true
+        && get(ruta).data.rol is string
+        && get(ruta).data.rol.trim().lower() in ['administrador', 'director', 'admin'];
+    }
+
+    // Actividades: lectura pública; escritura solo para editor/administrador.
     match /actividades/{id} {
       allow read: if true;
-      allow create, update: if autorizado()
+
+      allow create, update: if puedeGestionar()
         && request.resource.data.titulo is string
         && request.resource.data.titulo.size() > 0
         && request.resource.data.titulo.size() <= 200
@@ -422,12 +481,15 @@ service cloud.firestore {
         && request.resource.data.descripcion.size() <= 2000
         && request.resource.data.lugar is string
         && request.resource.data.lugar.size() <= 200;
-      allow delete: if autorizado();
+
+      allow delete: if puedeGestionar();
     }
 
+    // Voluntarios: solo lectura/escritura para editor/administrador.
     match /voluntarios/{id} {
-      allow read: if autorizado();
-      allow create, update: if autorizado()
+      allow read: if puedeGestionar();
+
+      allow create, update: if puedeGestionar()
         && request.resource.data.nombre is string
         && request.resource.data.nombre.size() > 0
         && request.resource.data.nombre.size() <= 200
@@ -449,14 +511,15 @@ service cloud.firestore {
         && request.resource.data.observaciones.size() <= 1000
         && request.resource.data.consentimiento is map
         && request.resource.data.consentimiento.aceptado is bool;
-      allow delete: if autorizado();
+
+      allow delete: if puedeGestionar();
     }
 
+    // Asignaciones: solo editor/administrador; el ID debe ser actividadId + '_' + voluntarioId.
     match /asignaciones/{id} {
-      allow read, delete: if autorizado();
+      allow read, delete: if puedeGestionar();
       allow update: if false;
-      // El ID debe ser actividadId + '_' + voluntarioId
-      allow create: if autorizado()
+      allow create: if puedeGestionar()
         && request.resource.data.actividadId is string
         && request.resource.data.voluntarioId is string
         && request.resource.data.actividadId.size() > 0
@@ -464,9 +527,11 @@ service cloud.firestore {
         && request.resource.data.actividadId + '_' + request.resource.data.voluntarioId == id;
     }
 
+    // Solicitudes de acceso/permisos: cada cuenta registrada puede crear/actualizar la
+    // suya (siempre en estado pendiente) y verla. Solo el administrador las lista y resuelve.
     match /solicitudes/{uid} {
-      allow get: if request.auth != null && (request.auth.uid == uid || esDirector());
-      allow list: if esDirector();
+      allow get: if request.auth != null && (request.auth.uid == uid || esAdministrador());
+      allow list: if esAdministrador();
 
       allow create: if request.auth != null
         && request.auth.uid == uid
@@ -493,18 +558,22 @@ service cloud.firestore {
         && request.resource.data.mensaje.size() <= 500
         && request.resource.data.estado == 'pendiente'
       ) || (
-        esDirector()
+        esAdministrador()
         && request.resource.data.estado in ['pendiente', 'aprobada', 'rechazada']
       );
 
-      allow delete: if request.auth != null && (request.auth.uid == uid || esDirector());
+      allow delete: if request.auth != null && (request.auth.uid == uid || esAdministrador());
     }
 
+    // Cuentas: cada persona lee su propio perfil; solo el administrador lista y gestiona
+    // el resto. Cualquier cuenta recién creada puede darse de alta a sí misma únicamente
+    // con rol voluntario (sin permisos de gestión); nunca puede modificarse después.
     match /usuarios/{uid} {
-      allow get: if request.auth != null && (request.auth.uid == uid || esDirector());
-      allow list: if esDirector();
+      allow get: if request.auth != null && (request.auth.uid == uid || esAdministrador());
+      allow list: if esAdministrador();
 
-      allow create: if esDirector()
+      allow create: if (
+        esAdministrador()
         && uid != request.auth.uid
         && request.resource.data.email is string
         && request.resource.data.email.size() > 0
@@ -513,18 +582,37 @@ service cloud.firestore {
         && request.resource.data.nombre.size() > 0
         && request.resource.data.nombre.size() <= 200
         && request.resource.data.rol is string
-        && request.resource.data.rol in ['director', 'editor']
-        && request.resource.data.activo is bool;
+        && request.resource.data.rol in ['administrador', 'editor', 'voluntario']
+        && request.resource.data.activo is bool
+      ) || (
+        request.auth != null
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['email', 'nombre', 'rol', 'activo', 'createdAt', 'updatedAt'])
+        && request.resource.data.email is string
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.nombre is string
+        && request.resource.data.nombre.size() > 0
+        && request.resource.data.nombre.size() <= 200
+        && request.resource.data.rol == 'voluntario'
+        && request.resource.data.activo == true
+      );
 
-      allow update: if esDirector()
+      allow update: if esAdministrador()
         && uid != request.auth.uid
+        && request.resource.data.email is string
+        && request.resource.data.email.size() > 0
+        && request.resource.data.email.size() <= 120
+        && request.resource.data.nombre is string
+        && request.resource.data.nombre.size() > 0
+        && request.resource.data.nombre.size() <= 200
         && request.resource.data.rol is string
-        && request.resource.data.rol in ['director', 'editor']
+        && request.resource.data.rol in ['administrador', 'editor', 'voluntario']
         && request.resource.data.activo is bool;
 
-      allow delete: if esDirector() && uid != request.auth.uid;
+      allow delete: if esAdministrador() && uid != request.auth.uid;
     }
 
+    // Cualquier otra ruta queda denegada.
     match /{document=**} {
       allow read, write: if false;
     }
@@ -533,65 +621,66 @@ service cloud.firestore {
 ```
 
 > Nota: el borrado en lote de asignaciones al eliminar una actividad o un voluntario se
-> hace desde el cliente autorizado; si fallara a medias, las asignaciones huérfanas no son
-> visibles para invitados y se pueden limpiar a mano. Las reglas validan campos y tipos,
-> pero no comprueban que las referencias de una asignación existan; endurecerlo más
-> adelante si hiciera falta (o con Cloud Functions).
+> hace desde el cliente con rol editor o administrador; si fallara a medias, las
+> asignaciones huérfanas no son visibles para invitados ni voluntarios y se pueden limpiar
+> a mano. Las reglas validan campos y tipos, pero no comprueban que las referencias de una
+> asignación existan; endurecerlo más adelante si hiciera falta (o con Cloud Functions).
 
 ---
 
-## 8. Legal (RGPD / LOPDGDD / LSSI) — borrador de trabajo
+## 8. Protección de datos (RGPD / LOPDGDD / LSSI)
 
-La app trata datos personales (DNI, nacimiento, género, observaciones) aunque sea de uso
-interno. Medidas recomendadas y a confirmar con la entidad:
+La app trata datos personales (DNI, nacimiento, género, observaciones, teléfono, correo)
+de personas voluntarias y de las cuentas autorizadas. La base de datos está en Madrid
+(UE) y las medidas aplicadas son:
 
-- **Responsable**: la entidad titular del banco de alimentos (razón social, NIF y
-  domicilio en el aviso legal). Publicar **Política de privacidad** y **Aviso legal** en
-  `/legal/...` y enlazarlos en el pie.
+- **Responsable**: la entidad titular del banco de alimentos figura en la Política de
+  privacidad y el Aviso legal (`/legal/privacidad` y `/legal/aviso`), enlazados en el pie.
 - **Base jurídica**: relación de voluntariado (ejecución) y/o consentimiento informado;
-  registrar consentimiento en la ficha (`consentimiento`).
+  el consentimiento se registra en la ficha (`consentimiento`).
 - **Minimización**: DNI solo si es necesario (seguro/certificados); género opcional;
-  «observaciones» no debe contener datos de salud ni categorías especiales (avisar en el
-  formulario). No mostrar DNI en listados ni en modo invitado.
+  «observaciones» no debe contener datos de salud ni categorías especiales (se avisa en
+  el formulario). El DNI no aparece en listados ni en modo invitado.
 - **Menores**: si hay voluntarios menores, consentimiento de padre/madre/tutor.
 - **Catálogo público**: las actividades no son datos personales; los voluntarios sí.
-  En invitado nunca se muestran nombres ni recuentos. Fotos futuras: consentimiento de
-  imagen independiente y reglas de Storage.
-- **Encargados**: Google (Firebase) actúa como encargado; aceptar el tratamiento de datos
-  de Google Cloud/Firebase; transferencias internacionales cubiertas por el marco
-  UE-EE. UU. y/o cláusulas contractuales tipo.
+  En invitado y con rol voluntario nunca se muestran nombres ni recuentos. Fotos futuras:
+  consentimiento de imagen independiente y reglas de Storage.
+- **Encargados**: Google (Firebase) actúa como encargado; tratamiento de datos de Google
+  Cloud/Firebase cubierto por el marco UE-EE. UU. y/o cláusulas contractuales tipo.
 - **Seguridad**: reglas de Firestore, cuentas nominales (sin cuentas compartidas),
-  contraseñas robustas, revisar periódicamente `/usuarios`, activar MFA cuando se pueda,
-  no usar analítica ni cookies de terceros (así no hace falta banner si solo hay
-  almacenamiento técnico: sesión y tema). Las solicitudes de acceso guardan nombre,
-  correo y mensaje opcional: úsalas solo para gestionar permisos y elimínalas cuando
-  dejen de ser necesarias.
-- **Conservación y derechos**: política de conservación mientras dure la relación y plazos
-  legales; atención de derechos (acceso, rectificación, supresión…); mención a la AEPD.
+  contraseñas robustas, revisión periódica de `/usuarios` y MFA cuando sea posible. Sin
+  analítica ni cookies de terceros (solo almacenamiento técnico: sesión y tema). Las
+  solicitudes guardan nombre, correo y mensaje opcional solo para gestionar permisos.
+- **Conservación y derechos**: datos conservados mientras dure la relación y plazos
+  legales; atención de derechos (acceso, rectificación, supresión…) y mención a la AEPD.
 - **Registro de actividades de tratamiento** (art. 30 RGPD) y **contrato/DPA** con Google.
 - **LSSI-CE**: aviso legal con identificación del titular y condiciones de uso.
-- Este apartado no es asesoramiento jurídico vinculante: la entidad debe revisar los
-  textos finales.
+
+Los textos completos están en `src/paginas/Legal.tsx`; los datos identificativos de la
+entidad se completan ahí.
 
 ---
 
-## 9. Configuración de Firebase y GitHub (pendiente de ejecutar)
+## 9. Configuración de Firebase y GitHub
 
 ### Firebase (plan Spark gratuito)
 1. Crear proyecto en <https://console.firebase.google.com> (p. ej. `banco-alimentos-granada`).
 2. Agregar app web; copiar el objeto `firebaseConfig`.
 3. Authentication → Comenzar → activar **Correo electrónico/contraseña** y **Google**
-   (con correo de asistencia); plantillas de correo en español. El registro público puede
-   quedar activado: las cuentas nuevas no tienen permisos hasta que el director las
-   aprueba desde `/usuarios`.
+   (con correo de asistencia); plantillas de correo en español. El registro público está
+   activado: al registrarse se crea automáticamente un perfil con rol `voluntario` (sin
+   permisos de gestión) que aparece en `/usuarios` para que un administrador pueda
+   ascenderlo o desactivarlo.
 4. Authentication → Settings → Dominios autorizados: añadir `axgaldo.github.io` (y
    `localhost` ya viene).
-5. Firestore Database → crear en `eur3` (o `europe-west1`) → modo producción → pegar
-   reglas de la sección 7 (contenido exacto en `firestore.rules`).
-6. Crear el primer usuario/director en Authentication (correo+contraseña o Google);
-   copiar su UID y crear en Firestore `usuarios/{uid}` =
-   `{ email, nombre, rol: 'director', activo: true, createdAt }`. A partir de ahí ya
-   puede iniciar sesión y gestionar solicitudes, roles y accesos desde `/usuarios`.
+5. Firestore Database → crear en Madrid (`europe-southwest1`) → modo producción → pegar
+   reglas de la sección 7 (contenido exacto en `firestore.rules`). Cada cambio de
+   `firestore.rules` debe publicarse en la consola de Firebase.
+6. Crear el primer administrador en Authentication (correo+contraseña o Google); copiar
+   su UID y crear en Firestore `usuarios/{uid}` =
+   `{ email, nombre, rol: 'administrador', activo: true, createdAt }`. A partir de ahí ya
+   puede iniciar sesión y gestionar cuentas, roles, solicitudes y accesos desde
+   `/usuarios`.
 
 ### Variables de entorno (`.env.example`; valores reales en `.env` local y GitHub Secrets)
 ```
@@ -612,36 +701,38 @@ VITE_FIREBASE_APP_ID=
 - Settings → Pages → Source: **GitHub Actions**.
 - El workflow `.github/workflows/deploy.yml` escribe ese secreto en `.env`, comprueba que
   están las seis variables, pasa las pruebas, construye y publica en cada push a `main`.
-  Se activa tras el primer push del propietario.
+  El propietario publica con GitHub Desktop; los agentes nunca hacen `git push`.
 
 ---
 
-## 10. Criterios de aceptación de la v0.0.1
+## 10. Criterios de aceptación de la v1.0.1
 
-> Estado: el código de la v0.0.1 está implementado y pasa `npm test` (30 pruebas) y
-> `npm run build`. La verificación con un proyecto real de Firebase y el despliegue en
-> GitHub Pages queda pendiente de que el propietario configure el secreto `ENV_FILE` y
-> haga el primer push (sección 9 y README).
+> Estado: código de la v1.0.1 implementado y verificado con `npm test` y
+> `npm run build`; aplicación desplegada en GitHub Pages con Firestore en Madrid (UE).
+> Las reglas de `firestore.rules` deben publicarse en la consola de Firebase para que el
+> autorregistro y los roles funcionen con la última versión.
 
-- [ ] Un invitado ve Inicio y Actividades con calendario, filtros y fichas, sin ningún
+- [x] Un invitado ve Inicio y Actividades con calendario, filtros y fichas, sin ningún
       dato de voluntarios ni de cuentas.
-- [ ] Solo cuentas `/usuarios` activas pueden crear/editar/borrar actividades y
-      voluntarios; las reglas lo garantizan aunque se llame a Firestore directamente.
-- [ ] Una cuenta recién registrada no accede a nada: solo puede enviar una solicitud de
-      acceso. El director la aprueba o rechaza y puede cambiar roles o retirar accesos
-      desde `/usuarios`; las reglas impiden que un editor o una cuenta sin permisos lo
-      haga y que un director se quite a sí mismo el rol o el acceso.
-- [ ] Los formularios y fichas se cierran con el botón atrás; las URLs son compartibles
+- [x] Solo las cuentas activas con rol `editor` o `administrador` pueden crear, editar o
+      borrar actividades, voluntarios y asignaciones; las reglas lo garantizan aunque se
+      llame a Firestore directamente.
+- [x] Las cuentas nuevas se crean automáticamente con rol `voluntario` y solo acceden al
+      catálogo público. El administrador las aprueba, cambia de rol o retira el acceso
+      desde `/usuarios`; las reglas impiden que un editor o un voluntario lo hagan y que
+      un administrador se quite a sí mismo el rol o el acceso.
+- [x] Los formularios y fichas se cierran con el botón atrás; las URLs son compartibles
       y reproducen la misma vista (filtros, orden, año/mes).
-- [ ] Selección de voluntarios por actividad con colores libre/ocupado/asignado y
+- [x] Selección de voluntarios por actividad con colores libre/ocupado/asignado y
       creación de voluntario desde la propia actividad.
-- [ ] Calendario con cuenta atrás y creación de actividad al pulsar un día.
-- [ ] Inicio con «últimas» y «próximas» + estadísticas de voluntarios más ocupados
-      (semana/mes/total) con sesión.
-- [ ] Tema claro/oscuro; listas en lista/cuadrícula; orden y agrupación.
-- [ ] `v.0.0.1` visible y enlazado al repositorio; README con badges/tags; despliegue
-      automático en GitHub Pages funcionando con un único secreto `ENV_FILE` que contiene
-      el bloque `.env`.
+- [x] Calendario con cuenta atrás y creación de actividad al pulsar un día.
+- [x] Inicio con «últimas» y «próximas» + estadísticas de voluntarios más ocupados
+      (semana/mes/total) para editor/administrador.
+- [x] Tema claro/oscuro; listas en lista/cuadrícula; orden y agrupación.
+- [x] Marca del Banco de Alimentos en cabecera, favicon e iconos de la web app.
+- [x] `v.1.0.1` visible y enlazado al repositorio; README con badges; despliegue
+      automático en GitHub Pages con un único secreto `ENV_FILE` que contiene el bloque
+      `.env`.
 
 ---
 
@@ -651,7 +742,7 @@ Leyenda: `[ ]` pendiente · `[~]` en curso · `[x]` hecho
 
 ### Fase 0 — Fundaciones
 - [x] `AGENTS.md` con directivas, modelo, rutas y hoja de ruta
-- [x] Confirmar decisiones abiertas (sección 12; quedan datos legales de la entidad)
+- [x] Decisiones cerradas (sección 12)
 - [x] Andamiaje Vite + React + TS + react-router-dom
 - [x] Estilos base, tema claro/oscuro, layout y pie con versión
 - [x] `README.md` (descripción, badges de versión, enlaces, puesta en marcha)
@@ -662,8 +753,8 @@ Leyenda: `[ ]` pendiente · `[~]` en curso · `[x]` hecho
 - [x] `src/firebase/config.ts` leyendo variables `VITE_FIREBASE_*`
 - [x] Contexto de sesión (login, logout, perfil `/usuarios`, cuenta no autorizada)
 - [x] Pantalla `/entrar` y protección de rutas con `volver`
-- [x] Registro de cuenta (`/entrar?modo=registro`) y solicitud de acceso para cuentas sin permisos
-- [x] Contexto de datos en tiempo real (actividades públicas; voluntarios solo con sesión)
+- [x] Registro de cuenta (`/entrar?modo=registro`) con perfil automático de voluntario y solicitud de permisos
+- [x] Contexto de datos en tiempo real (actividades públicas; voluntarios solo con rol editor/administrador)
 
 ### Fase 2 — Actividades
 - [x] Utilidades de fechas y disponibilidad con tests básicos
@@ -681,16 +772,17 @@ Leyenda: `[ ]` pendiente · `[~]` en curso · `[x]` hecho
 
 ### Fase 4 — Resumen y cuenta
 - [x] Estadísticas de inicio (semana/mes/total)
-- [x] Solicitudes de acceso desde la propia app (`solicitudes/{uid}`)
-- [x] Gestión de cuentas y permisos desde `/usuarios` (solo director): aprobar/rechazar solicitudes, editor/director y activar/desactivar; primer director en consola
+- [x] Solicitudes de permisos de gestión desde la propia app (`solicitudes/{uid}`)
+- [x] Roles `administrador`, `editor` y `voluntario` con alias heredados `director`/`admin`
+- [x] Autorregistro automático como `voluntario` y gestión de cuentas/permisos desde `/usuarios` (solo administrador)
 
-### Fase 5 — Legal y publicación
-- [x] Páginas de privacidad y aviso legal (texto base revisable con marcadores)
-- [~] Instrucciones de configuración de Firebase y GitHub verificadas (documentadas; falta probarlas con el proyecto real)
-- [ ] Primer push del propietario, secrets, despliegue verificado
-- [ ] Etiqueta local `v.0.0.1` (al publicar la versión)
+### Fase 5 — Marca, legal y publicación
+- [x] Logotipo del Banco de Alimentos en cabecera, favicon, iconos y manifest
+- [x] Páginas de privacidad y aviso legal
+- [x] Configuración de Firebase (Madrid) y GitHub Pages documentada y desplegada
+- [x] Publicación de `v.1.0.0` (roles y marca) y `v.1.0.1` (limpieza de README y directiva de versionado)
 
-### Futuro (no v0.0.1)
+### Futuro
 - Imágenes de actividades con Firebase Storage
 - Disponibilidad declarada por voluntarios / portal del voluntariado
 - Plazas máximas y lista de espera por actividad
@@ -732,34 +824,54 @@ Leyenda: `[ ]` pendiente · `[~]` en curso · `[x]` hecho
 13. **Reglas**: `firestore.rules` valida todos los campos escritos por la app, impide
     asignaciones con ID incorrecto y añade un `match /{document=**}` que deniega todo lo
     no previsto. Las asignaciones siguen viviendo fuera del documento público.
-14. **Textos legales**: `/legal/privacidad` y `/legal/aviso` contienen un texto base en
-    español con marcadores `[...]` y un aviso visible de que deben revisarse. No son
-    asesoramiento jurídico vinculante.
+14. **Textos legales**: `/legal/privacidad` y `/legal/aviso` contienen la política de
+    privacidad y el aviso legal en español.
 
 ### Decisiones de la sesión 3 (2027-01-01)
 
 15. **Registro abierto y solicitudes**: Firebase mantiene activado el registro público
-    (correo+contraseña y Google). Una cuenta nueva no tiene permisos: solo puede enviar
-    una solicitud de acceso (nombre y mensaje opcional) en `solicitudes/{uid}`. El
-    registro no concede acceso por sí mismo; las reglas son la barrera real. La decisión
-    4 de la sesión 2 (gestión solo por consola) queda sustituida por la 16.
-16. **Gestión de cuentas en la app**: el rol `director` dispone de `/usuarios` para
-    aprobar (con rol `editor` o `director`) o rechazar solicitudes y para cambiar rol o
-    activar/desactivar otras cuentas. El primer director se sigue creando a mano en la
-    consola; nadie puede cambiar su propio rol/activo. Los `editor` no ven `/usuarios`.
-17. **Reglas de cuentas y solicitudes**: `esDirector()` exige `activo == true` y
-    `rol == 'director'`. `usuarios` solo lo lista/modifica el director (salvo la lectura
-    del propio perfil y la escritura del propio solicitante en `solicitudes`, siempre en
-    estado `pendiente`). El correo de la solicitud debe coincidir con el token de Auth.
+    (correo+contraseña y Google). Una cuenta nueva sin permisos de gestión puede enviar
+    una solicitud (nombre y mensaje opcional) en `solicitudes/{uid}`. El registro no
+    concede acceso; las reglas son la barrera real. La decisión 4 de la sesión 2 (gestión
+    solo por consola) queda sustituida por la 16.
+16. **Gestión de cuentas en la app**: el administrador dispone de `/usuarios` para
+    aprobar o rechazar solicitudes y para cambiar el rol o activar/desactivar otras
+    cuentas. El primer administrador se crea a mano en la consola; nadie puede cambiar su
+    propio rol/activo. Los editores no ven `/usuarios`.
+17. **Reglas de cuentas y solicitudes**: `usuarios` solo lo lista/modifica el
+    administrador (salvo la lectura del propio perfil y la escritura del propio
+    solicitante en `solicitudes`, siempre en estado `pendiente`). El correo de la
+    solicitud debe coincidir con el token de Auth.
 18. **Despliegue con un solo secreto**: en GitHub Actions se configura únicamente el
     secreto `ENV_FILE` con el bloque completo del `.env` pegado; el workflow lo escribe
     como `.env`, valida las seis variables `VITE_FIREBASE_*` y construye. `vite.config.ts`
     lee `VITE_BASE_PATH` con `loadEnv`.
 
-Preguntas abiertas: datos reales de la entidad titular para los textos legales (razón
-social, NIF, domicilio, contacto, plazos de conservación, partido judicial), política de
-conservación y revisión jurídica final. La configuración real de Firebase/GitHub y el
-primer despliegue quedan pendientes del propietario (sección 9 y README).
+### Decisiones de la sesión 5 (2027-01-01)
+
+19. **Modelo de roles**: roles canónicos `administrador`, `editor` y `voluntario`. Los
+    alias heredados `director` y `admin` se normalizan como `administrador` en
+    `src/lib/roles.ts` y en las reglas; cualquier valor desconocido se trata como
+    `voluntario` (mínimo privilegio).
+20. **Autorregistro automático**: al crear cuenta (correo+contraseña o Google) se crea el
+    perfil `usuarios/{uid}` con `rol: 'voluntario'` y `activo: true`; si el perfil ya
+    existe (por ejemplo, una cuenta desactivada), no se modifica. El rol voluntario ve
+    exactamente lo mismo que un invitado.
+21. **Reglas de autorregistro**: la autocreación de `usuarios/{uid}` exige UID y correo
+    coincidentes con el token, solo campos permitidos, `rol == 'voluntario'` y
+    `activo == true`; el perfil propio no se puede actualizar ni borrar. Un
+    administrador puede crear/actualizar/borrar perfiles ajenos, nunca el suyo. Para
+    retirar acceso se usa `activo: false` (no borrar el documento).
+22. **Marca**: logo del Banco de Alimentos en cabecera (fondo circular blanco para
+    contraste en ambos temas), favicon, apple-touch-icon, iconos 192/512 y manifest.
+23. **Versionado por commit**: cada cambio incrementa la versión y se registra en un
+    único commit; los cambios distintos se separan en commits versionados consecutivos.
+    `v1.0.0` agrupa roles, autorregistro y marca; `v1.0.1` limpia el README y añade esta
+    directiva.
+
+Preguntas abiertas: datos identificativos de la entidad titular para completar los
+marcadores de `src/paginas/Legal.tsx` (razón social, NIF, dirección, contacto y partido
+judicial). El resto de configuración está desplegado y operativo.
 
 ---
 
@@ -840,3 +952,31 @@ primer despliegue quedan pendientes del propietario (sección 9 y README).
 - Verificado en local con el navegador: Inicio, `/entrar` y `/entrar?modo=registro`
   cargan sin errores de consola; `npm test` y `npm run build` pasan. No se ha hecho
   `git push`.
+
+### Sesión 5 — 2027-01-01
+- **Roles y autorregistro (v1.0.0)**:
+  - Nuevo módulo `src/lib/roles.ts` con roles canónicos `administrador`, `editor` y
+    `voluntario`, normalización de alias `director`/`admin` y mínimo privilegio, con
+    pruebas Vitest.
+  - `Entrar` crea automáticamente `usuarios/{uid}` como `voluntario` al registrar con
+    correo o Google y al iniciar sesión si falta el perfil, sin modificar perfiles
+    existentes desactivados.
+  - `SesionContexto` añade el estado `voluntario`; el rol voluntario se comporta como
+    invitado en visibilidad y `DatosContexto` no carga voluntarios ni asignaciones.
+  - `/usuarios` gestiona tres roles, solicitudes y activación; solo es accesible para
+    administradores activos.
+  - `firestore.rules` reescrito con `puedeGestionar()`, `esAdministrador()`, autocreación
+    restringida a `voluntario`, alias heredados y protección del perfil propio.
+  - Marca del Banco de Alimentos integrada: logo en cabecera con fondo circular claro,
+    favicon, apple-touch-icon, iconos 192/512, manifest y originales en
+    `src/assets/marca/`.
+- **README y directiva de versionado (v1.0.1)**:
+  - Limpiado el README de advertencias y notas de trabajo pendiente; documentados roles,
+    autorregistro, marca, seguridad y Firestore en Madrid (`europe-southwest1`).
+  - Añadida la directiva de que cada cambio incrementa la versión y se agrupa en un único
+    commit, permitiendo varios commits versionados si hay varios cambios distintos.
+  - Actualizadas las secciones de modelo de roles, reglas, legal, progreso y decisiones de
+    `AGENTS.md`.
+- Verificado: `npm test` y `npm run build` pasan sin errores. No se ha hecho `git push`.
+- Pendiente para el propietario: publicar las reglas actualizadas en Firestore → Reglas
+  y revisar que las cuentas existentes tengan rol `administrador`/`editor`/`voluntario`.
