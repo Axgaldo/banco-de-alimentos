@@ -831,3 +831,12 @@ primer despliegue quedan pendientes del propietario (sección 9 y README).
   - Privacidad: se menciona la solicitud de acceso (nombre, correo y mensaje) y las
     medidas de conservación.
 - Verificado: `npm test` (30 pruebas) y `npm run build` pasan sin errores.
+
+### Sesión 4 — 2027-01-01
+- Corregido un fallo de `src/firebase/config.ts` que dejaba la aplicación en blanco en
+  producción: `variablesFirebaseFaltantes` buscaba los nombres de variable
+  (`VITE_FIREBASE_*`) como claves del objeto de configuración y llamaba a `.trim()` sobre
+  `undefined`. Ahora se mapea cada variable a su clave (`apiKey`, `authDomain`, etc.).
+- Verificado en local con el navegador: Inicio, `/entrar` y `/entrar?modo=registro`
+  cargan sin errores de consola; `npm test` y `npm run build` pasan. No se ha hecho
+  `git push`.
