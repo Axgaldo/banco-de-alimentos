@@ -1,0 +1,116 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Cuenta autorizada: existe /usuarios/{uid} y está activa.
+    function autorizado() {
+      let ruta = /databases/$(database)/documents/usuarios/$(request.auth.uid);
+      return request.auth != null
+        && exists(ruta)
+        && get(ruta).data.activo == true;
+    }
+
+    // Actividades: lectura pública; escritura solo cuentas autorizadas.
+    match /actividades/{id} {
+      allow read: if true;
+
+      allow create, update: if autorizado()
+        && request.resource.data.titulo is string
+        && request.resource.data.titulo.size() > 0
+        && request.resource.data.titulo.size() <= 200
+        && request.resource.data.tipo is string
+        && request.resource.data.tipo in ['gran_recogida', 'charla', 'clasificacion', 'formacion', 'otro']
+        && request.resource.data.fecha is string
+        && request.resource.data.fecha.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && (
+          request.resource.data.fechaFin == null
+          || (
+            request.resource.data.fechaFin is string
+            && request.resource.data.fechaFin.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+            && request.resource.data.fechaFin >= request.resource.data.fecha
+          )
+        )
+        && request.resource.data.ciudad is string
+        && request.resource.data.ciudad.size() > 0
+        && request.resource.data.ciudad.size() <= 100
+        && (
+          request.resource.data.horaInicio == null
+          || (request.resource.data.horaInicio is string
+            && request.resource.data.horaInicio.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$'))
+        )
+        && (
+          request.resource.data.horaFin == null
+          || (request.resource.data.horaFin is string
+            && request.resource.data.horaFin.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$'))
+        )
+        && request.resource.data.descripcion is string
+        && request.resource.data.descripcion.size() <= 2000
+        && request.resource.data.lugar is string
+        && request.resource.data.lugar.size() <= 200;
+
+      allow delete: if autorizado();
+    }
+
+    // Voluntarios: solo lectura/escritura para cuentas autorizadas.
+    match /voluntarios/{id} {
+      allow read: if autorizado();
+
+      allow create, update: if autorizado()
+        && request.resource.data.nombre is string
+        && request.resource.data.nombre.size() > 0
+        && request.resource.data.nombre.size() <= 200
+        && request.resource.data.fechaNacimiento is string
+        && request.resource.data.fechaNacimiento.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && request.resource.data.dni is string
+        && request.resource.data.dni.size() > 0
+        && request.resource.data.dni.size() <= 20
+        && request.resource.data.genero is string
+        && request.resource.data.genero in ['mujer', 'hombre', 'otro', 'no_especifica']
+        && request.resource.data.ciudad is string
+        && request.resource.data.ciudad.size() > 0
+        && request.resource.data.ciudad.size() <= 100
+        && request.resource.data.telefono is string
+        && request.resource.data.telefono.size() <= 20
+        && request.resource.data.email is string
+        && request.resource.data.email.size() <= 120
+        && request.resource.data.observaciones is string
+        && request.resource.data.observaciones.size() <= 1000
+        && request.resource.data.consentimiento is map
+        && request.resource.data.consentimiento.aceptado is bool;
+
+      allow delete: if autorizado();
+    }
+
+    // Asignaciones: solo cuentas autorizadas; el ID debe ser actividadId + '_' + voluntarioId.
+    match /asignaciones/{id} {
+      allow read, delete: if autorizado();
+      allow update: if false;
+      allow create: if autorizado()
+        && request.resource.data.actividadId is string
+        && request.resource.data.voluntarioId is string
+        && request.resource.data.actividadId.size() > 0
+        && request.resource.data.voluntarioId.size() > 0
+        && request.resource.data.actividadId + '_' + request.resource.data.voluntarioId == id;
+    }
+
+    // Cuentas permitidas: cada usuario lee su propio perfil; el resto solo autorizados.
+    // Nadie puede modificarse a sí mismo el rol ni el estado activo.
+    match /usuarios/{uid} {
+      allow read: if request.auth != null && (request.auth.uid == uid || autorizado());
+      allow create, delete: if autorizado() && uid != request.auth.uid;
+      allow update: if autorizado()
+        && (
+          uid != request.auth.uid
+          || (
+            request.resource.data.rol == resource.data.rol
+            && request.resource.data.activo == resource.data.activo
+          )
+        );
+    }
+
+    // Cualquier otra ruta queda denegada.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

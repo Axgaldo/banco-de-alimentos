@@ -1,0 +1,135 @@
+/*
+ * Variables de tema. Paleta azulada basada en el logotipo del Banco de Alimentos
+ * de Granada (azul intenso #0087C9 y azul claro #97C5E6). Los componentes no usan
+ * colores literales: todo sale de estas variables.
+ */
+
+:root,
+[data-tema='claro'] {
+  color-scheme: light;
+
+  --fondo: #f5f9fc;
+  --superficie: #ffffff;
+  --superficie-elevada: #ffffff;
+  --texto: #0f2233;
+  --texto-suave: #4a6076;
+  --borde: #d5e3ef;
+  --borde-fuerte: #a9c4da;
+
+  --azul-marca: #0087c9;
+  --azul-claro: #97c5e6;
+  --primario: #0072a8;
+  --primario-hover: #005e8a;
+  --primario-texto: #ffffff;
+  --acento-suave: #e8f3fa;
+  --foco: #00527a;
+
+  --cabecera-fondo: #97c5e6;
+  --cabecera-texto: #0a2a40;
+  --cabecera-borde: #7fb3d9;
+  --cabecera-borde-fuerte: #5e97c2;
+  --cabecera-hover: rgba(255, 255, 255, 0.35);
+  --cabecera-activo: rgba(255, 255, 255, 0.62);
+  --marca-fondo: #0072a8;
+  --marca-texto: #ffffff;
+
+  --exito: #1b8a4b;
+  --exito-fondo: rgba(27, 138, 75, 0.12);
+  --ocupado: #c0392b;
+  --ocupado-fondo: rgba(192, 57, 43, 0.11);
+  --asignado: #0072a8;
+  --asignado-fondo: rgba(0, 135, 201, 0.14);
+
+  --peligro: #b3261e;
+  --peligro-hover: #8c1d18;
+  --peligro-fondo: #fdecea;
+  --peligro-borde: #f2b8b5;
+
+  --hero-fondo: linear-gradient(135deg, #97c5e6 0%, #c9e4f5 100%);
+  --hero-texto: #0a2a40;
+  --hero-borde: #7fb3d9;
+  --hero-chip: rgba(255, 255, 255, 0.72);
+
+  --color-gran-recogida: #b3261e;
+  --fondo-gran-recogida: #fdecea;
+  --color-charla: #005e8a;
+  --fondo-charla: #e3f2fa;
+  --color-clasificacion: #166534;
+  --fondo-clasificacion: #e6f6ec;
+  --color-formacion: #6b21a8;
+  --fondo-formacion: #f3e8fb;
+  --color-otro: #6b4e16;
+  --fondo-otro: #fbf3de;
+
+  --sombra: 0 10px 30px rgba(15, 34, 51, 0.18);
+  --sombra-suave: 0 2px 10px rgba(15, 34, 51, 0.08);
+  --velo: rgba(7, 20, 32, 0.55);
+
+  --radio: 10px;
+  --radio-pequeno: 6px;
+  --radio-grande: 14px;
+
+  --ancho-maximo: 1180px;
+  --fuente: system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+}
+
+[data-tema='oscuro'] {
+  color-scheme: dark;
+
+  --fondo: #0b1620;
+  --superficie: #122230;
+  --superficie-elevada: #182c3d;
+  --texto: #e6f0f8;
+  --texto-suave: #9fb3c6;
+  --borde: #23405a;
+  --borde-fuerte: #345a78;
+
+  --azul-marca: #5cb8e6;
+  --azul-claro: #97c5e6;
+  --primario: #5cb8e6;
+  --primario-hover: #7bc8ee;
+  --primario-texto: #08202f;
+  --acento-suave: #183449;
+  --foco: #9ad8f7;
+
+  --cabecera-fondo: #122a3e;
+  --cabecera-texto: #e6f0f8;
+  --cabecera-borde: #23405a;
+  --cabecera-borde-fuerte: #345a78;
+  --cabecera-hover: rgba(255, 255, 255, 0.08);
+  --cabecera-activo: rgba(255, 255, 255, 0.14);
+  --marca-fondo: #5cb8e6;
+  --marca-texto: #08202f;
+
+  --exito: #4cc27b;
+  --exito-fondo: rgba(76, 194, 123, 0.14);
+  --ocupado: #f07167;
+  --ocupado-fondo: rgba(240, 113, 103, 0.14);
+  --asignado: #5cb8e6;
+  --asignado-fondo: rgba(92, 184, 230, 0.16);
+
+  --peligro: #f07167;
+  --peligro-hover: #d9574d;
+  --peligro-fondo: rgba(240, 113, 103, 0.14);
+  --peligro-borde: #6a3431;
+
+  --hero-fondo: linear-gradient(135deg, #12344c 0%, #182c3d 100%);
+  --hero-texto: #e6f0f8;
+  --hero-borde: #23405a;
+  --hero-chip: rgba(8, 32, 47, 0.6);
+
+  --color-gran-recogida: #f58b82;
+  --fondo-gran-recogida: rgba(240, 113, 103, 0.16);
+  --color-charla: #7ccbf0;
+  --fondo-charla: rgba(92, 184, 230, 0.16);
+  --color-clasificacion: #6fd695;
+  --fondo-clasificacion: rgba(76, 194, 123, 0.16);
+  --color-formacion: #cda5f0;
+  --fondo-formacion: rgba(180, 130, 230, 0.16);
+  --color-otro: #e0bc7b;
+  --fondo-otro: rgba(224, 188, 123, 0.16);
+
+  --sombra: 0 12px 36px rgba(0, 0, 0, 0.5);
+  --sombra-suave: 0 2px 12px rgba(0, 0, 0, 0.3);
+  --velo: rgba(2, 8, 14, 0.72);
+}
